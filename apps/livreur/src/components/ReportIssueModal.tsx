@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Order as DeliveryOrder } from '@eagletn/types';
+import { Order as DeliveryOrder } from '@eagle/types';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 interface Props {

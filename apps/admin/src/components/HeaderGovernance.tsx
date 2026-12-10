@@ -1,3 +1,4 @@
+import { supabase } from '../lib/supabaseClient';
 import React, { useState, useEffect } from 'react';
 
 export default function HeaderGovernance() {
@@ -52,6 +53,7 @@ export default function HeaderGovernance() {
           <div className="w-10 h-10 rounded-full bg-[#E9EBEF] shadow-[4px_4px_8px_#c8cad0,-4px_-4px_8px_#ffffff] group-active:shadow-[inset_2px_2px_4px_#c8cad0,inset_-2px_-2px_4px_#ffffff] flex items-center justify-center border border-white/50 transition-all">
             <div className="w-8 h-8 rounded-full bg-stone-800 flex items-center justify-center">
               <span className="text-white text-xs font-black">HQ</span>
+          <button type="button" onClick={() => { void supabase.auth.signOut(); }} title="Déconnexion" className="px-3 py-1.5 rounded-full bg-red-50 border border-red-200 text-[#C1121F] text-xs font-extrabold hover:bg-red-100 transition">Quitter</button>
             </div>
           </div>
         </div>

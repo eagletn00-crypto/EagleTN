@@ -18,7 +18,7 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@eagletn/types": ["../../packages/types/src/index.ts"],
+      "@eagle/types": ["../../packages/types/src/index.ts"],
       "@eagle/ui": ["../../packages/ui/src/index.ts"],
       "@eagle/database": ["../../packages/database/src/index.ts"]
     }

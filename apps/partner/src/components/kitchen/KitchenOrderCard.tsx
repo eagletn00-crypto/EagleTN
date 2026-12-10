@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AlertCircle, Clock, CheckCircle2, XCircle } from 'lucide-react';
-import type { Order } from '@eagletn/types';
+import type { Order } from '@eagle/types';
 
 interface KitchenOrderCardProps {
   order: Order;
@@ -9,7 +9,7 @@ interface KitchenOrderCardProps {
 }
 
 export default function KitchenOrderCard({ order, onUpdateStatus }: KitchenOrderCardProps) {
-  // Map internal component logic strictly to @eagletn/types definitions
+  // Map internal component logic strictly to @eagle/types definitions
   const isPending = order.status === 'pending';
   const isInPreparation = order.status === 'preparing';
   const isReady = order.status === 'on_way'; // 'on_way' implies picked up by driver, ready from kitchen perspective
@@ -104,7 +104,7 @@ export default function KitchenOrderCard({ order, onUpdateStatus }: KitchenOrder
               <span className="text-[var(--color-primary-base)] font-black bg-[var(--color-primary-base)]/10 px-2 py-0.5 rounded-lg text-xs">{item.quantity}x</span>
               <span className="mt-0.5 leading-tight">{item.name}</span>
             </span>
-            {/* Using arbitrary type access safely since @eagletn/types OrderItem doesn't define 'notes' yet, but JSON payloads might include it */}
+            {/* Using arbitrary type access safely since @eagle/types OrderItem doesn't define 'notes' yet, but JSON payloads might include it */}
             {(item as any).notes && (
               <div className="mt-3 text-[11px] font-bold text-[var(--color-primary-base)] bg-[var(--color-primary-base)]/5 p-2.5 rounded-xl flex items-start gap-2 border border-[var(--color-primary-base)]/10">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" /> 

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronRight, Mail, AlertCircle, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
+import { useCartStore } from '../store/useCartStore';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { LegalModal } from '../components/LegalModal';
 
@@ -10,6 +11,9 @@ type AuthMode = 'OAUTH' | 'EMAIL_LOGIN' | 'EMAIL_SIGNUP';
 
 export const AuthScreen: React.FC = () => {
   const navigate = useNavigate();
+  const { items } = useCartStore();
+  const liveItems = Array.isArray(items) && items.length > 0 ? items : (useCartStore.getState().items ?? []);
+  const postAuthPath = liveItems.length > 0 ? '/checkout' : '/';
   
   const [authMode, setAuthMode] = useState<AuthMode>('OAUTH');
   const [email, setEmail] = useState('');
@@ -30,10 +34,13 @@ export const AuthScreen: React.FC = () => {
       setErrorMsg(null);
       await Haptics.impact({ style: ImpactStyle.Heavy });
       
+      if (postAuthPath !== '/') {
+        try { sessionStorage.setItem('eagle_post_auth_redirect', postAuthPath); } catch {}
+      }
       const { error } = await supabase.auth.signInWithOAuth({
         provider,
         options: {
-          redirectTo: window.location.origin + '/checkout',
+          redirectTo: `${window.location.origin}/`,
         },
       });
       
@@ -71,7 +78,7 @@ export const AuthScreen: React.FC = () => {
         });
         if (error) throw error;
         await Haptics.notification({ type: NotificationType.Success });
-        navigate('/checkout', { replace: true });
+        navigate(postAuthPath, { replace: true });
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -79,7 +86,7 @@ export const AuthScreen: React.FC = () => {
         });
         if (error) throw error;
         await Haptics.notification({ type: NotificationType.Success });
-        navigate('/checkout', { replace: true });
+        navigate(postAuthPath, { replace: true });
       }
     } catch (err: any) {
       console.error(err);

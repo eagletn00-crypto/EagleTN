@@ -51,7 +51,7 @@ export default function DriversModal({ onClose }: { onClose: () => void }) {
       setWallets(
         rows.map((w) => ({
           driver_id: w.profile_id,
-          full_name: profileMap[w.profile_id]?.full_name || `Coursier #${String(w.profile_id).slice(0, 8)}`,
+          full_name: w.driver_name || profileMap[w.profile_id]?.full_name || `Coursier #${String(w.profile_id).slice(0, 8)}`,
           phone: profileMap[w.profile_id]?.phone || '',
           cash_in_hand: Number(w.current_cash_balance ?? 0),
           commission_debt: 0,
@@ -115,15 +115,51 @@ export default function DriversModal({ onClose }: { onClose: () => void }) {
   };
 
   const toggleLock = async (wallet: DriverWallet) => {
-    const { error } = await supabase
-      .from('wallets')
-      .update({ is_frozen: !wallet.is_locked } as never)
-      .eq('profile_id', wallet.driver_id);
+    if (wallet.is_locked) {
+      const { data, error } = await supabase.rpc('admin_settle_driver_cash_v2', {
+        p_driver_profile_id: wallet.driver_id,
+        p_settled_amount: null,
+      } as never);
 
-    if (!error) {
-      setWallets((prev) =>
-        prev.map((w) => (w.driver_id === wallet.driver_id ? { ...w, is_locked: !w.is_locked } : w))
-      );
+      const rpcPayload =
+        data && typeof data === "object"
+          ? (data as { ok?: boolean; success?: boolean; error?: string; message?: string })
+          : null;
+      const rpcFailed =
+        Boolean(error) ||
+        rpcPayload?.ok === false ||
+        rpcPayload?.success === false;
+
+      if (rpcFailed) {
+        setFeedback({
+          type: "error",
+          text:
+            error?.message ||
+            rpcPayload?.error ||
+            rpcPayload?.message ||
+            "Échec de la réconciliation de caisse.",
+        });
+        return;
+      }
+
+      setFeedback({
+        type: "success",
+        text:
+          rpcPayload?.message ||
+          "Caisse réconciliée et portefeuille débloqué.",
+      });
+      await fetchDrivers();
+    } else {
+      const { error } = await supabase
+        .from('wallets')
+        .update({ is_frozen: true } as never)
+        .eq('profile_id', wallet.driver_id);
+
+      if (!error) {
+        setWallets((prev) =>
+          prev.map((w) => (w.driver_id === wallet.driver_id ? { ...w, is_locked: true } : w))
+        );
+      }
     }
   };
 
@@ -132,7 +168,7 @@ export default function DriversModal({ onClose }: { onClose: () => void }) {
       <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl bg-[#FAFAFA] border border-slate-200/80 shadow-xl p-6 space-y-6">
         <div className="flex items-center justify-between border-b border-slate-200/70 pb-4">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900">Flotte Coursiers (إدارة السائقين)</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Flotte Coursiers</h2>
             <p className="text-xs text-slate-500">Création sécurisée et contrôle des plafonds espèces</p>
           </div>
           <button
@@ -146,14 +182,14 @@ export default function DriversModal({ onClose }: { onClose: () => void }) {
         <form onSubmit={handleCreateDriver} className="rounded-2xl bg-white border border-slate-200/70 p-4 space-y-3">
           <div className="flex items-center gap-2 text-sm font-medium text-slate-800">
             <UserPlus className="w-4 h-4 text-emerald-600" />
-            <span>Nouveau Coursier (إضافة سائق جديد)</span>
+            <span>Nouveau Coursier</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               type="text"
               required
-              placeholder="Nom complet (الاسم الكامل)"
+              placeholder="Nom complet du coursier"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="rounded-xl bg-[#F8FAFC] border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-400"

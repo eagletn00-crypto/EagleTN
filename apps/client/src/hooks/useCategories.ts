@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
-import { Category } from '@eagletn/types';
+import { Category } from '@eagle/types';
 
 // Strict Local Interfaces to bypass Supabase 'never' inference
 interface DbPartnerRow {

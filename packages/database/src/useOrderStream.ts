@@ -1,87 +1,319 @@
-import { useEffect, useState, useCallback } from 'react';
-import { supabase } from './supabase';
-import type { Database } from '@eagletn/types';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createClient,
+  type RealtimeChannel,
+  type SupabaseClient,
+} from '@supabase/supabase-js';
 
-export type Order = Database['public']['Tables']['orders']['Row'];
-export type OrderStatus = Order['status'];
+export type OrderStatus =
+  | 'pending'
+  | 'accepted'
+  | 'in_preparation'
+  | 'ready_for_pickup'
+  | 'on_the_way'
+  | 'delivered'
+  | 'cancelled'
+  | (string & {});
 
-interface UseOrderStreamOptions {
-  readonly userId?: string;
-  readonly partnerId?: string;
-  readonly initialStatus?: OrderStatus[];
+export type OrderStreamStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline';
+
+export interface Order {
+  readonly id: string;
+  readonly client_id?: string | null;
+  readonly partner_id?: string | null;
+  readonly driver_id?: string | null;
+  readonly status: OrderStatus;
+  readonly total_amount?: number | null;
+  readonly created_at?: string;
+  readonly updated_at?: string | null;
+  readonly status_updated_at?: string | null;
+  readonly [key: string]: unknown;
 }
 
-interface OrderStreamResult {
-  readonly orders: Order[];
-  readonly isLoading: boolean;
-  readonly error: Error | null;
+export interface UseOrderStreamOptions {
+  readonly userId?: string | null;
+  readonly partnerId?: string | null;
+  readonly driverId?: string | null;
+  readonly orderId?: string | null;
+  readonly enabled?: boolean;
 }
 
-export const useOrderStream = (options?: UseOrderStreamOptions): OrderStreamResult => {
+interface RealtimePostgresChangesPayloadLike {
+  readonly eventType?: string;
+  readonly new?: Record<string, unknown> | null;
+  readonly old?: Record<string, unknown> | null;
+}
+
+type ChannelOnPostgresChanges = (
+  event: 'postgres_changes',
+  filter: {
+    readonly event: '*';
+    readonly schema: 'public';
+    readonly table: 'orders';
+    readonly filter?: string;
+  },
+  callback: (payload: RealtimePostgresChangesPayloadLike) => void,
+) => RealtimeChannel;
+
+interface EnvWithVite {
+  readonly VITE_SUPABASE_URL?: string;
+  readonly VITE_SUPABASE_ANON_KEY?: string;
+  readonly SUPABASE_URL?: string;
+  readonly SUPABASE_ANON_KEY?: string;
+}
+
+function readRuntimeEnv(): EnvWithVite {
+  const viteEnv = (import.meta as unknown as { readonly env?: EnvWithVite }).env;
+  if (viteEnv && (viteEnv.VITE_SUPABASE_URL || viteEnv.VITE_SUPABASE_ANON_KEY)) {
+    return viteEnv;
+  }
+  const globalObj = globalThis as unknown as {
+    readonly process?: { readonly env?: EnvWithVite };
+  };
+  return globalObj.process?.env ?? {};
+}
+
+let cachedStreamClient: SupabaseClient | null = null;
+
+function getStreamSupabaseClient(): SupabaseClient {
+  if (cachedStreamClient) return cachedStreamClient;
+  const env = readRuntimeEnv();
+  const url = env.VITE_SUPABASE_URL ?? env.SUPABASE_URL ?? 'https://placeholder.supabase.co';
+  const anonKey =
+    env.VITE_SUPABASE_ANON_KEY ?? env.SUPABASE_ANON_KEY ?? 'placeholder-anon-key';
+  cachedStreamClient = createClient(url, anonKey);
+  return cachedStreamClient;
+}
+
+function getOrderTimestampMs(order: Order): number {
+  const rawTs = order.status_updated_at ?? order.updated_at ?? order.created_at ?? '';
+  const parsed = Date.parse(String(rawTs));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function upsertDeduplicated(current: ReadonlyArray<Order>, incoming: Order): Order[] {
+  if (!incoming.id) return [...current];
+  const existingIndex = current.findIndex((item) => item.id === incoming.id);
+  if (existingIndex === -1) {
+    return [incoming, ...current];
+  }
+  const existing = current[existingIndex];
+  const nextTs = getOrderTimestampMs(incoming);
+  const prevTs = getOrderTimestampMs(existing);
+  const merged = nextTs >= prevTs ? { ...existing, ...incoming } : { ...incoming, ...existing };
+  const copy = [...current];
+  copy[existingIndex] = merged;
+  return copy;
+}
+
+function createChannelId(options?: UseOrderStreamOptions): string {
+  const scope =
+    options?.partnerId || options?.userId || options?.driverId || options?.orderId || 'all';
+  const uniqueSuffix =
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  return `public:orders_stream:${scope}:${uniqueSuffix}`;
+}
+
+export function useOrderStream(options?: UseOrderStreamOptions) {
+  const enabled = options?.enabled ?? true;
+  const userId = options?.userId ?? null;
+  const partnerId = options?.partnerId ?? null;
+  const driverId = options?.driverId ?? null;
+  const orderId = options?.orderId ?? null;
+
   const [orders, setOrders] = useState<Order[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [error, setError] = useState<Error | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [connectionStatus, setConnectionStatus] = useState<OrderStreamStatus>('connecting');
+
+  const channelRef = useRef<RealtimeChannel | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef<boolean>(true);
 
   const fetchInitialOrders = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      let query = supabase.from('orders').select('*');
+    if (!enabled) {
+      if (mountedRef.current) setLoading(false);
+      return;
+    }
 
-      if (options?.userId) query = query.eq('user_id', options.userId);
-      if (options?.partnerId) query = query.eq('partner_id', options.partnerId);
-      if (options?.initialStatus && options.initialStatus.length > 0) {
-        query = query.in('status', options.initialStatus);
+    try {
+      const client = getStreamSupabaseClient();
+      let query = client
+        .from('orders')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (orderId) {
+        query = query.eq('id', orderId);
+      } else if (partnerId) {
+        query = query.eq('partner_id', partnerId);
+      } else if (driverId) {
+        query = query.eq('driver_id', driverId);
+      } else if (userId) {
+        query = query.eq('client_id', userId);
       }
 
-      const { data, error: fetchError } = await query.order('created_at', { ascending: false });
+      const { data, error: queryError } = await query;
+      if (queryError) {
+        throw new Error(queryError.message);
+      }
 
-      if (fetchError) throw new Error(fetchError.message);
-      setOrders(data as Order[]);
+      const rows = Array.isArray(data) ? (data as Order[]) : [];
+      const dedupedById = new Map<string, Order>();
+      for (const row of rows) {
+        if (!row.id) continue;
+        const prev = dedupedById.get(row.id);
+        dedupedById.set(row.id, prev ? upsertDeduplicated([prev], row)[0] : row);
+      }
+
+      if (mountedRef.current) {
+        setOrders(Array.from(dedupedById.values()));
+        setError(null);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err : new Error('Failed to fetch initial orders'));
+      if (mountedRef.current) {
+        setError(
+          err instanceof Error ? err.message : 'Erreur de synchronisation des commandes.',
+        );
+      }
     } finally {
-      setIsLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
-  }, [options?.userId, options?.partnerId, JSON.stringify(options?.initialStatus)]);
+  }, [driverId, enabled, orderId, partnerId, userId]);
+
+  const cleanupChannel = useCallback(() => {
+    if (reconnectTimerRef.current) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+    if (channelRef.current) {
+      void getStreamSupabaseClient().removeChannel(channelRef.current);
+      channelRef.current = null;
+    }
+  }, []);
+
+  const connectStream = useCallback(() => {
+    cleanupChannel();
+
+    if (!enabled || !mountedRef.current) return;
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setConnectionStatus('offline');
+      return;
+    }
+
+    setConnectionStatus('connecting');
+
+    const filterExpr = orderId
+      ? `id=eq.${orderId}`
+      : partnerId
+        ? `partner_id=eq.${partnerId}`
+        : driverId
+          ? `driver_id=eq.${driverId}`
+          : userId
+            ? `client_id=eq.${userId}`
+            : undefined;
+
+    const pgChangesConfig = filterExpr
+      ? ({ event: '*', schema: 'public', table: 'orders', filter: filterExpr } as const)
+      : ({ event: '*', schema: 'public', table: 'orders' } as const);
+
+    const client = getStreamSupabaseClient();
+    const channel = client.channel(
+      createChannelId({ userId, partnerId, driverId, orderId, enabled }),
+    );
+    const onPostgresChanges = channel.on.bind(channel) as unknown as ChannelOnPostgresChanges;
+
+    onPostgresChanges('postgres_changes', pgChangesConfig, (payload) => {
+      if (!mountedRef.current) return;
+
+      if (payload.eventType === 'DELETE') {
+        const oldRow = (payload.old ?? {}) as Partial<Order>;
+        if (typeof oldRow.id === 'string') {
+          setOrders((prev) => prev.filter((item) => item.id !== oldRow.id));
+        }
+        return;
+      }
+
+      const nextRow = (payload.new ?? null) as Order | null;
+      if (!nextRow || typeof nextRow.id !== 'string') return;
+
+      setOrders((prev) => upsertDeduplicated(prev, nextRow));
+    }).subscribe((status: string) => {
+      if (!mountedRef.current) return;
+
+      if (status === 'SUBSCRIBED') {
+        setConnectionStatus('connected');
+        void fetchInitialOrders();
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        setConnectionStatus('reconnecting');
+        if (!reconnectTimerRef.current) {
+          reconnectTimerRef.current = setTimeout(() => {
+            reconnectTimerRef.current = null;
+            if (mountedRef.current) {
+              connectStream();
+            }
+          }, 2500);
+        }
+      } else if (status === 'CLOSED') {
+        setConnectionStatus(
+          typeof navigator !== 'undefined' && navigator.onLine === false
+            ? 'offline'
+            : 'reconnecting',
+        );
+      }
+    });
+
+    channelRef.current = channel;
+  }, [cleanupChannel, driverId, enabled, fetchInitialOrders, orderId, partnerId, userId]);
 
   useEffect(() => {
-    fetchInitialOrders();
+    mountedRef.current = true;
+    void fetchInitialOrders();
+    connectStream();
 
-    const channel = supabase.channel('public:orders_stream')
-      .on<Order>(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'orders',
-          filter: options?.partnerId ? `partner_id=eq.${options.partnerId}` : options?.userId ? `user_id=eq.${options.userId}` : undefined,
-        },
-        (payload) => {
-          setOrders((prev) => [payload.new, ...prev]);
-        }
-      )
-      .on<Order>(
-        'postgres_changes',
-        {
-          event: 'UPDATE',
-          schema: 'public',
-          table: 'orders',
-          filter: options?.partnerId ? `partner_id=eq.${options.partnerId}` : options?.userId ? `user_id=eq.${options.userId}` : undefined,
-        },
-        (payload) => {
-          setOrders((prev) => prev.map((order) => (order.id === payload.new.id ? payload.new : order)));
-        }
-      )
-      .subscribe((status, err) => {
-        if (status === 'CHANNEL_ERROR') {
-          setError(new Error(`Supabase Realtime Subscription Error: ${err?.message || 'Unknown Error'}`));
-        }
-      });
+    const handleOnline = () => {
+      if (!mountedRef.current) return;
+      setConnectionStatus('reconnecting');
+      void fetchInitialOrders();
+      connectStream();
+    };
+
+    const handleOffline = () => {
+      if (!mountedRef.current) return;
+      setConnectionStatus('offline');
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && mountedRef.current) {
+        void fetchInitialOrders();
+        connectStream();
+      }
+    };
+
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
-      supabase.removeChannel(channel);
+      mountedRef.current = false;
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      cleanupChannel();
     };
-  }, [fetchInitialOrders, options?.partnerId, options?.userId]);
+  }, [cleanupChannel, connectStream, fetchInitialOrders]);
 
-  return { orders, isLoading, error };
-};
+  return {
+    orders,
+    loading,
+    error,
+    connectionStatus,
+    refetch: fetchInitialOrders,
+  };
+}

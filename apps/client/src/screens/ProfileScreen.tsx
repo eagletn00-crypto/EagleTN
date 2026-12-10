@@ -4,6 +4,7 @@ import { ArrowLeft, Loader2, LogOut, Package, ShieldCheck, MapPin, Phone, User, 
 import { motion, AnimatePresence } from 'framer-motion';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 import { supabase } from '../lib/supabase';
+import { useCartStore } from '../store/useCartStore';
 
 export interface ProfileScreenProps {
   onBack?: () => void;
@@ -12,6 +13,7 @@ export interface ProfileScreenProps {
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = memo(({ onBack, onNavigateOrders }) => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [authErrorMsg, setAuthErrorMsg] = useState<string | null>(null);
   const [user, setUser] = useState<any>(null); // Type strictly in a real environment
   const [isLoadingSession, setIsLoadingSession] = useState(true);
 
@@ -69,14 +71,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = memo(({ onBack, onNav
   const handleFacebookLogin = async () => {
     try {
       await triggerHaptic();
+      setAuthErrorMsg(null);
       setIsLoggingIn(true);
+      const hasCartItems = Array.isArray(useCartStore.getState()?.items) && useCartStore.getState().items.length > 0;
+      const redirectUrl = `${window.location.origin}${hasCartItems ? '/checkout' : '/'}`;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'facebook',
-        options: { redirectTo: window.location.origin, skipBrowserRedirect: false },
+        options: { redirectTo: redirectUrl, skipBrowserRedirect: false },
       });
       if (error) throw error;
-    } catch (err) {
+    } catch (err: any) {
       console.error("Auth Error:", err);
+      setAuthErrorMsg(err?.message || "Erreur lors de la connexion avec Facebook.");
       setIsLoggingIn(false);
     }
   };

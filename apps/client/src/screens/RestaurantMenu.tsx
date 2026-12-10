@@ -7,7 +7,7 @@ import { usePartnerMenu } from '../hooks/usePartnerMenu';
 import MenuItemModal from '../components/MenuItemModal';
 // 🦅 الربط السيادي المركزي للبيانات والسلة
 import { useCartStore } from '../store/useCartStore';
-import { Restaurant, MenuItem } from '@eagletn/types';
+import { Restaurant, MenuItem } from '@eagle/types';
 import SmartImage from '../components/SmartImage';
 
 const RestaurantMenu = () => {

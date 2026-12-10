@@ -1,116 +1,249 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { supabase } from '../../lib/supabase/client';
-import { usePartnerDashboardData } from '../../hooks/usePartnerDashboardData';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Banknote, CreditCard, FileSpreadsheet, RefreshCw, TrendingUp } from 'lucide-react';
+import { supabase } from '../../lib/supabase';
 
-interface OrderRecord {
-  id: string;
-  created_at: string;
-  total_amount: number;
-  platform_fee: number;
-  payment_method: 'COD' | 'Card';
-  change_needed_for?: number | null;
-  status: string;
+export interface FinancesTabProps {
+  partnerId?: string;
 }
 
-export default function FinancesTab() {
-  const { partner } = usePartnerDashboardData();
-  const [ledger, setLedger] = useState<OrderRecord[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+export interface LedgerEntryRow {
+  id: string;
+  order_id: string | null;
+  amount: number;
+  type: string;
+  description: string | null;
+  created_at: string;
+}
 
-  const fetchFinancials = useCallback(async () => {
-    if (!partner?.id) return;
-    try {
-      setIsLoading(true);
-      const { data, error } = await supabase
-        .from('orders')
-        .select('id, created_at, total_amount, platform_fee, payment_method, change_needed_for, status')
-        .eq('partner_id', partner.id)
-        .order('created_at', { ascending: false })
-        .limit(50); // Protection de la mémoire Termux
+const ARABIC_CHAR_REGEX = /[\u0600-\u06FF]/;
 
-      if (error) throw error;
-      setLedger((data as OrderRecord[]) || []);
-    } catch (err) {
-      console.error("[EAGLE TN] Erreur de lecture des métriques financières:", err);
-    } finally {
-      setIsLoading(false);
-    }
-  }, [partner?.id]);
+function normalizeLedgerDescription(rawDesc: string | null | undefined, entryType: string): string {
+  const cleaned = (rawDesc ?? '').trim();
+  const lowerType = entryType.toLowerCase();
 
-  useEffect(() => {
-    fetchFinancials();
-  }, [fetchFinancials]);
-
-  // Agrégation stricte sur les champs de la base de données
-  const metrics = ledger.reduce((acc, curr) => ({
-    gross: acc.gross + (curr.total_amount || 0),
-    fees: acc.fees + (curr.platform_fee || 0),
-  }), { gross: 0, fees: 0 });
-
-  const netRevenue = metrics.gross - metrics.fees;
-
-  if (isLoading) {
-    return (
-      <div className="w-full min-h-[50vh] bg-[#E9EBEF] flex items-center justify-center">
-        <div className="w-10 h-10 rounded-full border-4 border-[#E9EBEF] shadow-[inset_4px_4px_8px_#c8cad0,inset_-4px_-4px_8px_#ffffff] border-t-stone-800 animate-spin"></div>
-      </div>
-    );
+  if (lowerType.includes('commission') || lowerType.includes('fee')) {
+    return 'Commission plateforme 10% + TVA 19%';
   }
 
-  return (
-    <div className="w-full min-h-screen bg-[#E9EBEF] p-4 text-[#2D3142] pb-24 space-y-6">
-      <h2 className="text-xl font-black tracking-tight text-stone-800 mb-2">Synthèse Financière</h2>
+  if (!cleaned || ARABIC_CHAR_REGEX.test(cleaned)) {
+    return 'Revenu commande (Hors timbre)';
+  }
 
-      <div className="space-y-5">
-        <div className="w-full p-6 rounded-3xl bg-[#E9EBEF] shadow-[8px_8px_16px_#c8cad0,-8px_-8px_16px_#ffffff] flex flex-col">
-          <span className="text-xs font-bold text-stone-500 uppercase tracking-widest mb-1">Chiffre d'Affaires Brut</span>
-          <span className="text-3xl font-black text-stone-800">{metrics.gross.toFixed(3)} <span className="text-lg">DT</span></span>
+  return cleaned;
+}
+
+function formatTnd(value: number): string {
+  const safe = Number.isFinite(value) ? value : 0;
+  return `${safe.toFixed(3)} TND`;
+}
+
+export const FinancesTab: React.FC<FinancesTabProps> = ({ partnerId }) => {
+  const [entries, setEntries] = useState<LedgerEntryRow[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const loadLedger = useCallback(async (): Promise<void> => {
+    setLoading(true);
+    setErrorMessage(null);
+
+    try {
+      let resolvedPartnerId = partnerId ?? null;
+
+      if (!resolvedPartnerId) {
+        const { data: userRes } = await supabase.auth.getUser();
+        const uid = userRes.user?.id;
+        if (uid) {
+          const { data: partnerRow } = await supabase
+            .from('partners')
+            .select('id')
+            .eq('owner_id', uid)
+            .limit(1)
+            .returns<Record<string, unknown>[]>().maybeSingle();
+          if (partnerRow && typeof partnerRow.id === 'string') {
+            resolvedPartnerId = partnerRow.id;
+          }
+        }
+      }
+
+      let query = supabase
+        .from('financial_ledger')
+        .select('id, order_id, amount, type, description, created_at')
+        .order('created_at', { ascending: false })
+        .limit(100);
+
+      if (resolvedPartnerId) {
+        query = query.eq('partner_id', resolvedPartnerId);
+      }
+
+      const { data, error } = await query.returns<Record<string, unknown>[]>();
+      if (error) {
+        setErrorMessage(error.message);
+        setEntries([]);
+        return;
+      }
+
+      const normalizedRows: LedgerEntryRow[] = Array.isArray(data)
+        ? data.map((row) => ({
+            id: String(row.id),
+            order_id: typeof row.order_id === 'string' ? row.order_id : null,
+            amount: Number(row.amount ?? 0),
+            type: typeof row.type === 'string' ? row.type : 'order_delivered_settlement',
+            description: typeof row.description === 'string' ? row.description : null,
+            created_at: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
+          }))
+        : [];
+
+      setEntries(normalizedRows);
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Erreur de chargement du relevé.');
+    } finally {
+      setLoading(false);
+    }
+  }, [partnerId]);
+
+  useEffect(() => {
+    void loadLedger();
+  }, [loadLedger]);
+
+  const summary = useMemo(() => {
+    let netTotal = 0;
+    let commissionTotal = 0;
+
+    for (const item of entries) {
+      if (item.type.toLowerCase().includes('commission') || item.amount < 0) {
+        commissionTotal += Math.abs(item.amount);
+      } else {
+        netTotal += item.amount;
+      }
+    }
+
+    return {
+      netTotal,
+      commissionTotal,
+      operationsCount: entries.length,
+    };
+  }, [entries]);
+
+  return (
+    <div className="space-y-4">
+      <div className="bg-white border border-[#E6E0D6] rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 text-xs font-semibold text-stone-800">
+          <Banknote className="w-4 h-4 text-[#9A742D] shrink-0" />
+          <span>Paiement Espèces (COD) Actif • Carte Bancaire &amp; e-Dinar Bientôt</span>
+        </div>
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-stone-600 bg-[#FAF8F5] border border-[#E6E0D6] px-2.5 py-1 rounded-full">
+          <CreditCard className="w-3.5 h-3.5 text-[#9A742D]" />
+          <span>Encaissement Espèces (COD) • Carte Bancaire &amp; e-Dinar (Bientôt)</span>
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="bg-gradient-to-br from-[#9A742D] to-[#C59B47] text-white rounded-2xl p-5 shadow-xs">
+          <div className="flex items-center justify-between text-xs font-medium text-white/90">
+            <span>Solde Net Estimé</span>
+            <TrendingUp className="w-4 h-4" />
+          </div>
+          <div className="mt-2 text-2xl font-bold tracking-tight">
+            {formatTnd(summary.netTotal)}
+          </div>
+          <div className="mt-1 text-[11px] text-white/85">
+            Revenu commande (Hors timbre)
+          </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-5">
-          <div className="p-5 rounded-3xl bg-[#E9EBEF] shadow-[8px_8px_16px_#c8cad0,-8px_-8px_16px_#ffffff] flex flex-col">
-            <span className="text-[10px] font-bold text-rose-500 uppercase tracking-widest mb-1">Commission Eagle TN</span>
-            <span className="text-xl font-black text-rose-600">-{metrics.fees.toFixed(3)} <span className="text-sm">DT</span></span>
+        <div className="bg-white border border-[#E6E0D6] rounded-2xl p-5">
+          <div className="text-xs font-semibold text-stone-500">
+            Commissions Retenues
           </div>
+          <div className="mt-2 text-2xl font-bold text-stone-900">
+            {formatTnd(summary.commissionTotal)}
+          </div>
+          <div className="mt-1 text-[11px] text-stone-500">
+            Commission plateforme 10% + TVA 19%
+          </div>
+        </div>
 
-          <div className="p-5 rounded-3xl bg-[#E9EBEF] shadow-[8px_8px_16px_#c8cad0,-8px_-8px_16px_#ffffff] ring-1 ring-emerald-500/20 flex flex-col relative overflow-hidden">
-            <div className="absolute -right-4 -top-4 w-16 h-16 bg-emerald-400/10 rounded-full blur-xl"></div>
-            <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-widest mb-1">Revenu Net</span>
-            <span className="text-xl font-black text-emerald-600">{netRevenue.toFixed(3)} <span className="text-sm">DT</span></span>
+        <div className="bg-white border border-[#E6E0D6] rounded-2xl p-5">
+          <div className="flex items-center justify-between text-xs font-semibold text-stone-500">
+            <span>Écritures Enregistrées</span>
+            <FileSpreadsheet className="w-4 h-4 text-[#9A742D]" />
+          </div>
+          <div className="mt-2 text-2xl font-bold text-stone-900">
+            {summary.operationsCount}
+          </div>
+          <div className="mt-1 text-[11px] text-stone-500">
+            Relevé d&apos;Opérations &amp; Commission (10% HT + TVA 19%)
           </div>
         </div>
       </div>
 
-      <div className="mt-8">
-        <h3 className="text-sm font-bold text-stone-500 uppercase tracking-wider mb-4">Historique des Transactions</h3>
-        <div className="space-y-4">
-          {ledger.map((tx) => (
-            <div key={tx.id} className="p-4 rounded-2xl bg-[#E9EBEF] shadow-[inset_4px_4px_8px_#c8cad0,inset_-4px_-4px_8px_#ffffff] flex flex-col gap-3">
-              <div className="flex justify-between items-start">
-                <div>
-                  <div className="font-bold text-stone-800 text-sm">{tx.id.split('-')[0].toUpperCase()}</div>
-                  <div className="text-[10px] font-medium text-stone-500">{new Date(tx.created_at).toLocaleString('fr-TN')}</div>
-                </div>
-                <div className="text-right">
-                  <div className="font-black text-emerald-600">{(tx.total_amount || 0).toFixed(3)} DT</div>
-                  <div className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-block mt-1 ${tx.payment_method === 'COD' ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-blue-800'}`}>
-                    {tx.payment_method}
+      <div className="bg-white border border-[#E6E0D6] rounded-2xl overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E6E0D6] flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-bold text-stone-900">
+              Relevé d&apos;Opérations &amp; Commission (10% HT + TVA 19%)
+            </h2>
+            <p className="text-xs text-stone-500 mt-0.5">
+              Suivi transparent des règlements et commissions de la plateforme.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void loadLedger();
+            }}
+            className="h-9 px-3 rounded-xl bg-[#FAF8F5] hover:bg-stone-100 border border-[#E6E0D6] text-xs font-semibold text-stone-700 inline-flex items-center gap-1.5 transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Actualiser</span>
+          </button>
+        </div>
+
+        {errorMessage ? (
+          <div className="p-5 text-xs font-medium text-red-700 bg-red-50/60">
+            {errorMessage}
+          </div>
+        ) : loading ? (
+          <div className="p-6 text-xs text-stone-500">Chargement du relevé...</div>
+        ) : entries.length === 0 ? (
+          <div className="p-6 text-xs text-stone-500">
+            Aucune écriture disponible pour le moment.
+          </div>
+        ) : (
+          <div className="divide-y divide-[#E6E0D6]">
+            {entries.map((entry) => {
+              const displayLabel = normalizeLedgerDescription(entry.description, entry.type);
+              const isPositive = entry.amount >= 0 && !entry.type.toLowerCase().includes('commission');
+              return (
+                <div
+                  key={entry.id}
+                  className="px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-[#FAF8F5]/70 transition-colors"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-stone-900 truncate">
+                      {displayLabel}
+                    </div>
+                    <div className="text-[11px] text-stone-500 mt-0.5">
+                      {entry.order_id ? `Commande #${entry.order_id.slice(0, 8)} • ` : ''}
+                      {new Date(entry.created_at).toLocaleString('fr-FR')}
+                    </div>
+                  </div>
+                  <div
+                    className={`text-sm font-bold shrink-0 ${
+                      isPositive ? 'text-[#9A742D]' : 'text-stone-700'
+                    }`}
+                  >
+                    {isPositive ? '+' : '-'}
+                    {formatTnd(Math.abs(entry.amount))}
                   </div>
                 </div>
-              </div>
-              
-              {tx.payment_method === 'COD' && tx.change_needed_for && (
-                <div className="flex items-center gap-2 bg-[#E9EBEF] p-2 rounded-xl shadow-[2px_2px_4px_#c8cad0,-2px_-2px_4px_#ffffff]">
-                  <svg className="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  <span className="text-xs font-semibold text-stone-600">
-                    Prévoir monnaie sur : <span className="text-amber-700 font-black">{tx.change_needed_for.toFixed(3)} DT</span>
-                  </span>
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
-}
+};
+
+export default FinancesTab;

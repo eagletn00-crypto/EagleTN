@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { Star, Clock, Bike } from 'lucide-react';
 import SmartImage from './SmartImage';
 // 🦅 الاستيراد السيادي المركزي (لا وجود لـ any بعد اليوم)
-import { Restaurant } from '@eagletn/types';
+import { Restaurant } from '@eagle/types';
 
 export interface RestaurantCardProps {
   restaurant: Restaurant;

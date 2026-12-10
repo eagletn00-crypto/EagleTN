@@ -19,7 +19,8 @@ export interface PartnerSettings {
   tva_rate: number;
   opening_time: string;
   closing_time: string;
-  is_active: boolean;
+  is_open: boolean;
+  is_active?: boolean;
 }
 
 const PARTNER_ID = 'c468b8f6-46ec-4653-8f43-7b387c719e80';
@@ -50,7 +51,7 @@ export const usePartnerCatalog = () => {
 
       const partnerPromise = supabase
         .from('partners')
-        .select('id, name, matricule_fiscal, tva_rate, opening_time, closing_time, is_active')
+        .select('id, name, matricule_fiscal, tva_rate, opening_time, closing_time, is_open')
         .eq('id', PARTNER_ID)
         .maybeSingle();
 
@@ -70,7 +71,8 @@ export const usePartnerCatalog = () => {
           tva_rate: partner.tva_rate || 7.0,
           opening_time: partner.opening_time || '08:00',
           closing_time: partner.closing_time || '23:00',
-          is_active: partner.is_active ?? true,
+          is_open: typeof partner.is_open === "boolean" ? partner.is_open : Boolean(partner.is_active ?? true),
+          is_active: typeof partner.is_open === "boolean" ? partner.is_open : Boolean(partner.is_active ?? true),
         });
 
         const prodsPromise = supabase
@@ -92,6 +94,7 @@ export const usePartnerCatalog = () => {
           tva_rate: 7.0,
           opening_time: '08:00',
           closing_time: '23:00',
+          is_open: true,
           is_active: true,
         });
       }
@@ -180,7 +183,7 @@ export const usePartnerCatalog = () => {
           tva_rate: newSettings.tva_rate,
           opening_time: newSettings.opening_time,
           closing_time: newSettings.closing_time,
-          is_active: newSettings.is_active,
+          is_open: typeof newSettings.is_open === "boolean" ? newSettings.is_open : newSettings.is_active,
         })
         .eq('id', PARTNER_ID);
     } catch (err) {

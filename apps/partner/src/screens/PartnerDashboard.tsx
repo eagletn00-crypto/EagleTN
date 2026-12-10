@@ -1,105 +1,156 @@
-import React, { useState, useEffect } from 'react';
-import { ChefHat, LayoutGrid, UtensilsCrossed, Settings, LogOut, Bell } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-import KitchenKDS from './KitchenKDS';
+import React, { useMemo, useState } from 'react';
+import {
+  Bell,
+  ChefHat,
+  LogOut,
+  Package,
+  Settings,
+  UtensilsCrossed,
+  Wallet,
+} from 'lucide-react';
+import { KitchenKDS } from './KitchenKDS';
+import { FinancesTab } from '../components/tabs/FinancesTab';
+import StockageTab from '../components/tabs/StockageTab';
+import ParametresTab from '../components/tabs/ParametresTab';
 
-const PartnerDashboard: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'kds' | 'menu' | 'settings'>('kds');
-  const [partnerId, setPartnerId] = useState<string>('');
+export type PartnerTabKey = 'orders' | 'finances' | 'menu' | 'settings';
 
-  useEffect(() => {
-    // جلب المعرف الفريد للمطعم من الجلسة النشطة
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      if (user) setPartnerId(user.id);
-    });
-  }, []);
+export interface PartnerDashboardProps {
+  partnerId?: string;
+  partnerName?: string;
+  unreadNotificationsCount?: number;
+  onOpenNotifications?: () => void;
+  onLogout?: () => void | Promise<void>;
+  initialTab?: PartnerTabKey;
+}
 
-  const handleLogout = async () => {
-    await supabase.auth.signOut();
+interface NavItem {
+  key: PartnerTabKey;
+  label: string;
+  headerTitle: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const NAV_ITEMS: readonly NavItem[] = [
+  { key: 'orders', label: 'Commandes', headerTitle: 'Cuisine Live', icon: UtensilsCrossed },
+  { key: 'finances', label: 'Finances', headerTitle: 'Portefeuille', icon: Wallet },
+  { key: 'menu', label: 'Menu', headerTitle: 'Catalogue', icon: Package },
+  { key: 'settings', label: 'Réglages', headerTitle: 'Réglages', icon: Settings },
+] as const;
+
+export const PartnerDashboard: React.FC<PartnerDashboardProps> = ({
+  partnerId,
+  partnerName,
+  unreadNotificationsCount = 0,
+  onOpenNotifications,
+  onLogout,
+  initialTab = 'orders',
+}) => {
+  const [activeTab, setActiveTab] = useState<PartnerTabKey>(initialTab);
+  const [isLoggingOut, setIsLoggingOut] = useState<boolean>(false);
+
+  const currentNav = useMemo<NavItem>(() => {
+    return NAV_ITEMS.find((item) => item.key === activeTab) ?? NAV_ITEMS[0];
+  }, [activeTab]);
+
+  const handleLogoutClick = async (): Promise<void> => {
+    if (!onLogout || isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await onLogout();
+    } finally {
+      setIsLoggingOut(false);
+    }
   };
 
   return (
-    <div className="flex h-screen w-full bg-[#FAF8F5] overflow-hidden selection:bg-[#C1121F]/20">
-      
-      {/* 🦅 SOVEREIGN SIDEBAR (Designed for Tablets) */}
-      <aside className="w-[100px] md:w-[280px] bg-[#1C1917] h-full flex flex-col items-center md:items-start py-6 shadow-2xl z-20 transition-all duration-300">
-        <div className="flex items-center gap-3 px-0 md:px-6 mb-12 w-full justify-center md:justify-start">
-          <div className="w-12 h-12 bg-[#C1121F] rounded-xl flex items-center justify-center shadow-lg shrink-0">
-            <ChefHat className="w-6 h-6 text-white" strokeWidth={2.5} />
+    <div className="min-h-screen bg-[#FAF8F5] text-stone-900 flex flex-col">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-[#E6E0D6]">
+        <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#9A742D] to-[#C59B47] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <ChefHat className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <div className="text-[11px] font-semibold tracking-wider uppercase text-[#9A742D] truncate">
+                EAGLE TN • PARTNER{partnerName ? ` — ${partnerName}` : ''}
+              </div>
+              <h1 className="text-lg font-bold text-stone-900 leading-tight truncate">
+                {currentNav.headerTitle}
+              </h1>
+            </div>
           </div>
-          <div className="hidden md:flex flex-col">
-            <h1 className="text-white font-black text-xl tracking-tight leading-none">EAGLE</h1>
-            <span className="text-[#C1121F] text-[11px] font-bold uppercase tracking-widest mt-0.5">Partner Portal</span>
-          </div>
-        </div>
 
-        <nav className="flex flex-col w-full px-3 gap-2 flex-1">
-          <button 
-            onClick={() => setActiveTab('kds')}
-            className={`w-full h-14 md:h-12 rounded-xl flex items-center justify-center md:justify-start px-0 md:px-4 gap-3 transition-all outline-none ${activeTab === 'kds' ? 'bg-[#C1121F] text-white shadow-md' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
-          >
-            <LayoutGrid className="w-6 h-6 md:w-5 md:h-5 shrink-0" strokeWidth={activeTab === 'kds' ? 3 : 2} />
-            <span className="hidden md:block text-[14px] font-black uppercase tracking-wide">Commandes (الطلبات)</span>
-          </button>
-
-          <button 
-            onClick={() => setActiveTab('menu')}
-            className={`w-full h-14 md:h-12 rounded-xl flex items-center justify-center md:justify-start px-0 md:px-4 gap-3 transition-all outline-none ${activeTab === 'menu' ? 'bg-[#C1121F] text-white shadow-md' : 'text-gray-400 hover:bg-white/5 hover:text-white'}`}
-          >
-            <UtensilsCrossed className="w-6 h-6 md:w-5 md:h-5 shrink-0" strokeWidth={activeTab === 'menu' ? 3 : 2} />
-            <span className="hidden md:block text-[14px] font-black uppercase tracking-wide">Menu (قائمة الطعام)</span>
-          </button>
-        </nav>
-
-        <div className="w-full px-3 mt-auto flex flex-col gap-2">
-          <button className="w-full h-14 md:h-12 rounded-xl flex items-center justify-center md:justify-start px-0 md:px-4 gap-3 text-gray-400 hover:bg-white/5 hover:text-white transition-all outline-none">
-            <Settings className="w-6 h-6 md:w-5 md:h-5 shrink-0" strokeWidth={2} />
-            <span className="hidden md:block text-[14px] font-bold">Paramètres</span>
-          </button>
-          
-          <button onClick={handleLogout} className="w-full h-14 md:h-12 rounded-xl flex items-center justify-center md:justify-start px-0 md:px-4 gap-3 text-red-400/80 hover:bg-red-500/10 hover:text-red-400 transition-all outline-none border border-transparent hover:border-red-500/20">
-            <LogOut className="w-6 h-6 md:w-5 md:h-5 shrink-0" strokeWidth={2.5} />
-            <span className="hidden md:block text-[14px] font-black uppercase tracking-wider">Déconnexion</span>
-          </button>
-        </div>
-      </aside>
-
-      {/* 🦅 MAIN CONTENT AREA */}
-      <main className="flex-1 h-full overflow-hidden flex flex-col relative bg-[#FAF8F5]">
-        {/* Topbar for mobile/tablet status */}
-        <header className="h-16 bg-white/80 backdrop-blur-md border-b border-gray-200 flex items-center justify-between px-6 shrink-0 z-10">
-          <h2 className="text-[18px] font-black text-[#1C1917] tracking-tight">
-            {activeTab === 'kds' ? 'Tableau de Bord des Commandes' : 'Gestion du Menu'}
-          </h2>
-          <div className="flex items-center gap-4">
-            <button className="relative w-10 h-10 rounded-full bg-gray-50 border border-gray-200 flex items-center justify-center text-[#1C1917] hover:bg-gray-100 outline-none">
-              <Bell className="w-5 h-5" strokeWidth={2} />
-              <span className="absolute top-0 right-0 w-3 h-3 bg-[#C1121F] border-2 border-white rounded-full animate-pulse"></span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenNotifications}
+              aria-label="Notifications"
+              className="relative w-10 h-10 rounded-xl bg-[#FAF8F5] hover:bg-stone-100 border border-[#E6E0D6] flex items-center justify-center text-stone-700 transition-colors"
+            >
+              <Bell className="w-4 h-4" />
+              {unreadNotificationsCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#9A742D] text-white text-[10px] font-bold flex items-center justify-center">
+                  {unreadNotificationsCount > 99 ? '99+' : unreadNotificationsCount}
+                </span>
+              )}
             </button>
-            <div className="h-8 w-px bg-gray-200" />
-            <div className="flex flex-col items-end">
-              <span className="text-[13px] font-black text-[#1C1917] leading-none">Chez Am Ali</span>
-              <span className="text-[11px] font-bold text-emerald-600 mt-1 uppercase tracking-widest flex items-center gap-1">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" /> En Ligne
-              </span>
-            </div>
-          </div>
-        </header>
 
-        {/* Dynamic Content */}
-        <div className="flex-1 overflow-y-auto p-4 md:p-6 w-full h-full relative">
-          {activeTab === 'kds' ? (
-            <KitchenKDS partnerId={partnerId} />
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center text-center opacity-50">
-              <UtensilsCrossed className="w-16 h-16 text-gray-400 mb-4" strokeWidth={1} />
-              <h3 className="text-xl font-black text-[#1C1917]">Gestion du Menu</h3>
-              <p className="text-sm font-bold text-gray-500 mt-2">Module en cours de construction...</p>
-            </div>
-          )}
+            <button
+              type="button"
+              onClick={() => {
+                void handleLogoutClick();
+              }}
+              disabled={isLoggingOut}
+              aria-label="Déconnexion"
+              className="h-10 px-3 rounded-xl bg-[#FAF8F5] hover:bg-stone-100 border border-[#E6E0D6] flex items-center gap-1.5 text-xs font-semibold text-stone-700 disabled:opacity-50 transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Quitter</span>
+            </button>
+          </div>
         </div>
+      </header>
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 pt-4 pb-20">
+        
+      {!partnerId && (
+        <div className="mb-3 rounded-2xl border border-[#C1121F]/30 bg-[#FAF8F5] px-4 py-3 text-xs font-medium text-[#C1121F]">
+          Identifiant boutique introuvable. Veuillez reconnecter votre compte partenaire.
+        </div>
+      )}
+{activeTab === 'orders' && <KitchenKDS partnerId={partnerId} />}
+        {activeTab === 'finances' && <FinancesTab partnerId={partnerId} />}
+        {activeTab === 'menu' && <StockageTab />}
+        {activeTab === 'settings' && <ParametresTab />}
       </main>
 
+      <nav
+        aria-label="Navigation principale partenaire"
+        className="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-[#E6E0D6]"
+      >
+        <div className="max-w-7xl mx-auto px-2 h-16 grid grid-cols-4 items-center">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.key;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setActiveTab(item.key)}
+                className={`h-12 mx-1 rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'text-[#9A742D] bg-[#FAF8F5]'
+                    : 'text-stone-500 hover:text-stone-800'
+                }`}
+              >
+                <Icon className={`w-4 h-4 ${isActive ? 'text-[#9A742D]' : 'text-stone-500'}`} />
+                <span className="truncate">{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
     </div>
   );
 };

@@ -4,7 +4,7 @@ import {
   CheckCircle2, Clock, Building2, UserCheck, MapPin, Phone,
   FileText, ShieldCheck, Sparkles, X, Receipt, AlertCircle
 } from 'lucide-react';
-import { InvoiceData, InvoiceLineItem } from '@eagletn/types';
+import { InvoiceData, InvoiceLineItem } from '@eagle/types';
 
 export interface InvoiceModalProps {
   invoice: InvoiceData;

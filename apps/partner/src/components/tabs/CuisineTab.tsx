@@ -5,7 +5,7 @@ import KitchenOrderCard from '../kitchen/KitchenOrderCard';
 
 export default function CuisineTab() {
   const { partner } = usePartnerDashboardData();
-  const { orders, updateOrderStatus, isLoading } = usePartnerOrders(partner?.id);
+  const { orders, updateOrderStatus, isLoading, error, refetch } = usePartnerOrders(partner?.id);
   const [activeTab, setActiveTab] = useState<'live' | 'encours' | 'journal'>('live');
 
   // فرز الطلبات

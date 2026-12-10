@@ -5,7 +5,7 @@ import { Search, X, Flame, Compass, ArrowRight } from 'lucide-react';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 
 // 🦅 ربط المركز السيادي والمخازن
-import { Restaurant } from '@eagletn/types';
+import { Restaurant } from '@eagle/types';
 import { usePartners } from '../hooks/usePartners';
 import { useCategories } from '../hooks/useCategories';
 import RestaurantCard from '../components/RestaurantCard';

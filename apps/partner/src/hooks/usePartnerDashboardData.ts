@@ -8,7 +8,8 @@ export interface Partner {
   id: string;
   name: string;
   matricule_fiscal: string;
-  is_active: boolean;
+  is_open?: boolean;
+  is_active?: boolean;
 }
 
 export interface DashboardState {

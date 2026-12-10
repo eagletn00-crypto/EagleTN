@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Minus, Plus, Flame, AlertCircle, ChefHat } from 'lucide-react';
 import { Haptics, ImpactStyle } from '@capacitor/haptics';
 // 🦅 استدعاء البيانات السيادية والسلة
-import { MenuItem } from '@eagletn/types';
+import { MenuItem } from '@eagle/types';
 import { useCartStore } from '../store/useCartStore';
 import SmartImage from './SmartImage';
 

@@ -75,16 +75,16 @@ export default function App() {
 
   if (!session) {
     return (
-      <div className="min-h-screen bg-[#1C1917] flex flex-col items-center justify-center p-6">
-        <div className="w-full max-w-sm">
+      <div className="min-h-screen bg-[#FAF8F5] text-[#1C1917] flex flex-col items-center justify-center p-6 relative overflow-hidden">
+        <div className="w-full max-w-sm bg-white/95 backdrop-blur-md border border-[#D4AF37]/35 rounded-[32px] p-7 shadow-[0_16px_40px_rgba(154,116,45,0.12)]">
           <div className="flex flex-col items-center text-center mb-8">
-            <div className="w-20 h-20 bg-[#C1121F] rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(193,18,31,0.4)] mb-5">
+            <div className="w-20 h-20 bg-gradient-to-br from-[#9A742D] to-[#C59B47] rounded-3xl flex items-center justify-center shadow-[0_12px_28px_rgba(154,116,45,0.3)] mb-5">
               <Bike className="w-10 h-10 text-white" />
             </div>
-            <h1 className="text-3xl font-black text-white mb-1 tracking-tight">
+            <h1 className="text-2xl font-black text-[#1C1917] mb-1 tracking-tight">
               EAGLE Livreur
             </h1>
-            <p className="text-gray-400 text-sm font-medium">
+            <p className="text-[#78716C] text-xs font-bold uppercase tracking-wider">
               Portail des coursiers souverains
             </p>
           </div>
@@ -99,7 +99,7 @@ export default function App() {
                 placeholder="Email du coursier"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full h-13 pl-12 pr-4 rounded-xl bg-white/10 border border-white/15 text-white placeholder-gray-400 text-sm font-medium outline-none focus:border-[#C1121F] focus:bg-white/15 transition"
+                className="w-full h-13 pl-12 pr-4 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-[#1C1917] placeholder-[#A8A29E] text-sm font-semibold outline-none focus:border-[#9A742D] focus:bg-white transition"
               />
             </div>
 
@@ -112,7 +112,7 @@ export default function App() {
                 placeholder="Mot de passe"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-13 pl-12 pr-12 rounded-xl bg-white/10 border border-white/15 text-white placeholder-gray-400 text-sm font-medium outline-none focus:border-[#C1121F] focus:bg-white/15 transition"
+                className="w-full h-13 pl-12 pr-12 rounded-xl bg-[#FAF8F5] border border-[#E6E0D6] text-[#1C1917] placeholder-[#A8A29E] text-sm font-semibold outline-none focus:border-[#9A742D] focus:bg-white transition"
               />
               <button
                 type="button"
@@ -134,7 +134,7 @@ export default function App() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full h-14 bg-white text-[#1C1917] rounded-xl font-black text-base flex items-center justify-center gap-3 shadow-lg active:scale-95 disabled:opacity-60 transition-transform"
+              className="w-full h-14 bg-gradient-to-r from-[#9A742D] via-[#B48A3C] to-[#C59B47] text-white shadow-[0_8px_20px_rgba(154,116,45,0.28)] rounded-xl font-black text-base flex items-center justify-center gap-3 shadow-lg active:scale-95 disabled:opacity-60 transition-transform"
             >
               {submitting ? (
                 <RefreshCw className="w-5 h-5 animate-spin" />

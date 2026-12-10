@@ -1,5 +1,5 @@
 import React from 'react';
-import { Order as DeliveryOrder } from '@eagletn/types';
+import { Order as DeliveryOrder } from '@eagle/types';
 import { PhoneCall, Navigation2, CheckCheck, ArrowRight, AlertTriangle } from 'lucide-react';
 
 interface Props {

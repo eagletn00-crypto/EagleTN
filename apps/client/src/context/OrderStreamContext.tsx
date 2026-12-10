@@ -1,5 +1,5 @@
 import React, { createContext, useContext, ReactNode, useState, useEffect, useCallback } from 'react';
-import { Order } from '@eagletn/types';
+import { Order } from '@eagle/types';
 import { supabase } from '../lib/supabase';
 
 interface OrderStreamContextValue {

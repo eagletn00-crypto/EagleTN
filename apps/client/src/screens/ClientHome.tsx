@@ -12,7 +12,7 @@ import SmartImage from '../components/SmartImage';
 import { LegalFooter } from '../components/LegalFooter';
 import { LegalModal } from '../components/LegalModal';
 // 🦅 الاستيراد من المركز السيادي للبيانات (Zero Type Duplication)
-import { Restaurant } from '@eagletn/types';
+import { Restaurant } from '@eagle/types';
 
 export const ClientHome: React.FC = () => {
   const navigate = useNavigate();
@@ -23,7 +23,7 @@ export const ClientHome: React.FC = () => {
   const { data: partnersData } = usePartners({});
 
   const categories = categoriesData || [];
-  const QUICK_FILTERS = ['Ouvert (مفتوح)', '- 30 min (سريع)', 'Livraison offerte (مجاني)', '4.5+ (ممتاز)'];
+  const QUICK_FILTERS = ['Ouvert maintenant', 'Moins de 30 min', 'Livraison offerte', '4.5+ ★'];
 
   // Smart Filtering (To be migrated to backend in the future)
   const allPartners = useMemo(() => {
@@ -88,14 +88,14 @@ export const ClientHome: React.FC = () => {
         initial="hidden"
         animate="visible"
         variants={pageVariants}
-        className="flex flex-col pb-32 pt-4"
+        className="flex flex-col pb-44 pt-4"
       >
         
         {/* TIER 1: Ultra-Premium Bento Grid (Glassmorphism & Shadows) */}
         {categories.length > 0 && (
           <motion.section variants={sectionVariants} className="mb-6 w-full">
             <h2 className="text-[19px] font-black tracking-tight text-[#1C1917] mb-4 px-4 uppercase font-bold text-[#C1121F]">
-              Univers <span className="text-[#1C1917] text-[14px] ml-1 opacity-60 normal-case">(التصنيفات)</span>
+              Univers
             </h2>
             <div className="flex gap-3 overflow-x-auto px-4 no-scrollbar pb-3 snap-x snap-mandatory">
               {categories.slice(0, 5).map((cat, index) => (
@@ -158,7 +158,7 @@ export const ClientHome: React.FC = () => {
             <div className="flex items-end justify-between border-b border-gray-200/60 pb-2">
               <div className="flex flex-col">
                 <h2 className="text-[20px] font-black tracking-tight text-[#1C1917] uppercase">À la une</h2>
-                <span className="text-[13px] font-bold text-[#C1121F] -mt-1">الأبرز والأكثر طلباً</span>
+                <span className="text-[12px] font-semibold text-stone-500 -mt-0.5">Sélection recommandée</span>
               </div>
               <span className="text-[13px] font-bold text-gray-400 bg-white px-2 py-0.5 rounded-md shadow-sm border border-gray-100">{featuredPartners.length}</span>
             </div>
@@ -178,7 +178,7 @@ export const ClientHome: React.FC = () => {
             <div className="flex items-end justify-between border-b border-gray-200/60 pb-2">
               <div className="flex flex-col">
                 <h2 className="text-[20px] font-black tracking-tight text-[#1C1917] uppercase">À proximité</h2>
-                <span className="text-[13px] font-bold text-[#C1121F] -mt-1">اكتشف ما حولك</span>
+                <span className="text-[12px] font-semibold text-stone-500 -mt-0.5">Sélection recommandée</span>
               </div>
               <span className="text-[13px] font-bold text-gray-400 bg-white px-2 py-0.5 rounded-md shadow-sm border border-gray-100">{nearbyPartners.length}</span>
             </div>
@@ -203,7 +203,7 @@ export const ClientHome: React.FC = () => {
               </div>
               <h3 className="text-[18px] font-black text-[#1C1917] uppercase">Aucun résultat</h3>
               <p className="text-[14px] font-bold text-gray-500 mt-2 max-w-[250px] leading-relaxed">
-                لا توجد نتائج مطابقة للبحث.<br/>يرجى تعديل الفلاتر والمحاولة مجدداً.
+                Aucun résultat ne correspond à votre recherche.<br/>Modifiez vos filtres ou réessayez.
               </p>
             </motion.div>
           )}

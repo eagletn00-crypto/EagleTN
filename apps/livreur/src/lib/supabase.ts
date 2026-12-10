@@ -1,7 +1,8 @@
-import { createClient } from '@supabase/supabase-js';
-import type { Database } from '@eagletn/types';
+import { createEagleSupabaseClient } from '@eagle/database';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://placeholder.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder';
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
-export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey);
+export const supabase = createEagleSupabaseClient(supabaseUrl, supabaseAnonKey, {
+  storageKey: 'eagle-livreur-auth',
+});
