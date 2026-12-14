@@ -2,6 +2,11 @@ import { useState, useEffect, useCallback } from 'react';
 import type { Order, OrderStatus } from '@eagle/types';
 import { supabase } from '../lib/supabase';
 
+
+const asObj = (v: unknown): Record<string, unknown> =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+
 export type PartnerTransitionStatus =
   | Extract<OrderStatus, 'accepted' | 'in_preparation' | 'ready_for_pickup' | 'cancelled'>;
 
@@ -61,7 +66,7 @@ export function usePartnerOrders(partnerId: string | null | undefined): UsePartn
       return;
     }
 
-    setOrders(data ?? []);
+    setOrders((Array.isArray(data) ? data : []) as unknown as Order[]);
     setLoading(false);
   }, [resolvedPartnerId]);
 
@@ -120,15 +125,16 @@ export function usePartnerOrders(partnerId: string | null | undefined): UsePartn
           );
         }
 
-        if (!data || !data.success) {
+        const rpcRec = asObj(data);
+        if (!data || !rpcRec.success) {
           throw new Error(
             `Impossible de mettre a jour la commande vers le statut "${newStatus}".`
           );
         }
 
         const confirmedStatus =
-          typeof data.new_status === 'string' && data.new_status.length > 0
-            ? data.new_status
+          typeof rpcRec.new_status === 'string' && rpcRec.new_status.length > 0
+            ? rpcRec.new_status
             : newStatus;
 
         setOrders((prev) =>

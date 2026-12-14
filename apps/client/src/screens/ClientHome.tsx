@@ -40,9 +40,9 @@ export const ClientHome: React.FC = () => {
       const q = searchQuery.toLowerCase();
       partners = partners.filter(p =>
         p.name?.toLowerCase().includes(q) ||
-        p.name_fr?.toLowerCase().includes(q) ||
-        p.name_ar?.includes(q) ||
-        p.category?.toLowerCase().includes(q)
+        String(p.name_fr ?? "").toLowerCase().includes(q) ||
+        String(p.name_ar ?? "").includes(q) ||
+        String(p.category ?? "").toLowerCase().includes(q)
       );
     }
 
@@ -102,14 +102,14 @@ export const ClientHome: React.FC = () => {
                 <motion.button
                   whileTap={{ scale: 0.94 }}
                   key={cat.id}
-                  onClick={() => toggleFilter(cat.name)}
+                  onClick={() => toggleFilter(String(cat.name ?? ""))}
                   // Dynamic Bento Sizing (First item is slightly larger for visual interest)
                   className={`snap-center shrink-0 overflow-hidden relative group outline-none rounded-3xl shadow-[0_4px_20px_-4px_rgba(0,0,0,0.08)] transition-all hover:shadow-[0_8px_25px_-5px_rgba(193,18,31,0.2)] border border-white/50 bg-white
                     ${index === 0 ? 'w-[160px] h-[170px]' : 'w-[130px] h-[170px]'}`}
                 >
                   <SmartImage
-                    src={cat.coverImageUrl || ''}
-                    alt={cat.name}
+                    src={String(cat.coverImageUrl ?? "")}
+                    alt={String(cat.name ?? "")}
                     className="absolute inset-0 w-full h-full object-cover group-active:scale-105 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
                   />
                   {/* Carthage Red Gradient Overlay for Brand Identity */}
@@ -117,7 +117,7 @@ export const ClientHome: React.FC = () => {
                   
                   <div className="absolute bottom-3 left-3 right-3 text-left">
                     <span className="text-[15px] font-black text-white leading-tight drop-shadow-md">
-                      {cat.localLabel || cat.name}
+                      {String(cat.localLabel ?? cat.name ?? "")}
                     </span>
                   </div>
                 </motion.button>

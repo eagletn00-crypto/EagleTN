@@ -46,7 +46,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div className="w-full space-y-3">
           <div className="w-full h-[2px] bg-zinc-100 rounded-full overflow-hidden">
             <div 
-              className="h-full bg-zinc-900 transition-all duration-100 ease-out"
+              className="h-full bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink transition-all duration-100 ease-out"
               style={{ width: `${progress}%` }}
             />
           </div>

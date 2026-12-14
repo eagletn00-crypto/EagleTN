@@ -57,9 +57,9 @@ export const ExploreScreen: React.FC = () => {
     const q = localQuery.toLowerCase();
     return partners.filter(p =>
       p.name?.toLowerCase().includes(q) ||
-      p.name_fr?.toLowerCase().includes(q) ||
-      p.name_ar?.includes(q) ||
-      p.category?.toLowerCase().includes(q)
+      String(p.name_fr ?? "").toLowerCase().includes(q) ||
+      String(p.name_ar ?? "").includes(q) ||
+      String(p.category ?? "").toLowerCase().includes(q)
     );
   }, [partnersData, localQuery]);
 
@@ -136,13 +136,13 @@ export const ExploreScreen: React.FC = () => {
                   <motion.button
                     key={cat.id}
                     whileTap={{ scale: 0.96 }}
-                    onClick={() => handleQuickSearch(cat.name)}
+                    onClick={() => handleQuickSearch(String(cat.name ?? ""))}
                     className="relative h-20 rounded-[16px] overflow-hidden bg-gray-50 border border-gray-100 shadow-[0_2px_8px_rgba(0,0,0,0.03)] group outline-none text-left"
                   >
-                    <SmartImage src={cat.coverImageUrl || ''} alt={cat.name} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
+                    <SmartImage src={String(cat.coverImageUrl ?? "")} alt={String(cat.name ?? "")} className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#1C1917]/80 to-[#1C1917]/10" />
                     <span className="absolute bottom-2.5 left-3 text-white text-[13px] font-black tracking-wide drop-shadow-md">
-                      {cat.localLabel || cat.name}
+                      {String(cat.localLabel ?? cat.name ?? "")}
                     </span>
                   </motion.button>
                 ))}

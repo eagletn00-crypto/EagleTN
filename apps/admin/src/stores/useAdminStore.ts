@@ -22,12 +22,14 @@ export interface AdminOrderRow {
 }
 
 interface LedgerEntryRow {
-  amount: number | string | null;
-  type: string;
+  amount_tnd: number | string | null;
+  entry_type: string | null;
+  direction: string | null;
 }
 
-interface WalletCashRow {
+interface DriverCashRow {
   current_cash_balance: number | string | null;
+  is_frozen?: boolean | null;
 }
 
 export interface AdminState {
@@ -65,6 +67,11 @@ export interface AdminState {
 
 let dispatchInterval: ReturnType<typeof setInterval> | null = null;
 
+function toSafeNumber(value: unknown): number {
+  const parsed = typeof value === 'number' ? value : Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 export const useAdminStore = create<AdminState>((set, get) => ({
   orders: [],
   chiffreAffaires: 0,
@@ -84,8 +91,10 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   sosAlert: false,
 
   flushFinancialBuffer: () => set({ pendingCash: 0 }),
-  freezeDriverAccount: (driverId, disputeId) =>
-    console.log('Driver frozen:', driverId, disputeId),
+
+  freezeDriverAccount: (driverId, disputeId) => {
+    console.log('Driver frozen:', driverId, disputeId);
+  },
 
   reassignOrderAction: async (orderId, newDriverId) => {
     const { error } = await supabase.rpc('update_order_status_safe', {
@@ -101,10 +110,15 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   setSelectedZone: (zone) => set({ selectedZone: zone }),
+
   toggleManualMode: () => set((state) => ({ manualMode: !state.manualMode })),
+
   toggleSystemPause: () => set((state) => ({ systemPaused: !state.systemPaused })),
+
   triggerSos: (value) =>
-    set((state) => ({ sosAlert: typeof value === 'boolean' ? value : !state.sosAlert })),
+    set((state) => ({
+      sosAlert: typeof value === 'boolean' ? value : !state.sosAlert,
+    })),
 
   fetchDashboardMetrics: async () => {
     try {
@@ -112,27 +126,28 @@ export const useAdminStore = create<AdminState>((set, get) => ({
       today.setHours(0, 0, 0, 0);
       const todayIso = today.toISOString();
 
-      const [ordersRes, ledgerRes, walletsRes] = await Promise.all([
+      const [ordersRes, ledgerRes, driversRes] = await Promise.all([
         supabase
           .from('orders')
           .select('id, status, total_amount, created_at, driver_id, partner_id')
           .gte('created_at', todayIso)
           .order('created_at', { ascending: false }),
         supabase
-          .from('financial_ledger')
-          .select('amount, type')
+          .from('financial_ledger_entries')
+          .select('amount_tnd, entry_type, direction')
           .gte('created_at', todayIso),
         supabase
-          .from('wallets')
-          .select('current_cash_balance'),
+          .from('drivers')
+          .select('current_cash_balance, is_frozen'),
       ]);
 
       if (ordersRes.error) throw ordersRes.error;
       if (ledgerRes.error) throw ledgerRes.error;
+      if (driversRes.error) throw driversRes.error;
 
       const typedOrders = (ordersRes.data || []) as AdminOrderRow[];
       const typedLedger = (ledgerRes.data || []) as LedgerEntryRow[];
-      const typedWallets = (walletsRes.data || []) as WalletCashRow[];
+      const typedDrivers = (driversRes.data || []) as DriverCashRow[];
 
       let ca = 0;
       let activeCount = 0;
@@ -141,9 +156,13 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
       typedOrders.forEach((order) => {
         if (order.status === 'delivered') {
-          ca += Number(order.total_amount || 0);
+          ca += toSafeNumber(order.total_amount);
         }
-        if (['pending', 'accepted', 'in_preparation', 'ready', 'on_the_way'].includes(order.status)) {
+        if (
+          ['pending', 'accepted', 'in_preparation', 'ready', 'ready_for_pickup', 'on_the_way'].includes(
+            order.status
+          )
+        ) {
           activeCount++;
         }
         if (order.driver_id) uniqueDrivers.add(order.driver_id);
@@ -152,21 +171,31 @@ export const useAdminStore = create<AdminState>((set, get) => ({
 
       let partnerGrossIncome = 0;
       let eagleCommissionTtc = 0;
+      let codCollectedSum = 0;
+      let remittanceSum = 0;
 
       typedLedger.forEach((entry) => {
-        const amt = Number(entry.amount || 0);
-        if (entry.type === 'ORDER_INCOME') {
+        const amt = toSafeNumber(entry.amount_tnd);
+        if (entry.entry_type === 'partner_net_payable') {
           partnerGrossIncome += amt;
-        } else if (entry.type === 'EAGLE_COMMISSION') {
+        } else if (entry.entry_type === 'platform_commission') {
           eagleCommissionTtc += Math.abs(amt);
+        } else if (entry.entry_type === 'cod_collected') {
+          codCollectedSum += amt;
+        } else if (entry.entry_type === 'driver_cash_remittance') {
+          remittanceSum += Math.abs(amt);
         }
       });
 
-      const netPartnerShare = Math.max(partnerGrossIncome - eagleCommissionTtc, 0);
-      const totalTerrainCash = typedWallets.reduce(
-        (sum, w) => sum + Number(w.current_cash_balance || 0),
+      const netPartnerShare = Math.max(partnerGrossIncome, 0);
+      const totalTerrainCash = typedDrivers.reduce(
+        (sum, drv) => sum + Math.max(toSafeNumber(drv.current_cash_balance), 0),
         0
       );
+      const computedPendingCash =
+        totalTerrainCash > 0
+          ? totalTerrainCash
+          : Math.max(codCollectedSum - remittanceSum, 0);
 
       set({
         orders: typedOrders,
@@ -174,6 +203,7 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         activeOrders: activeCount,
         activeDrivers: uniqueDrivers.size,
         activePartners: uniquePartners.size,
+        pendingCash: Number(computedPendingCash.toFixed(3)),
         cashInCirculation: Number(totalTerrainCash.toFixed(3)),
         commissionPlateforme: Number(eagleCommissionTtc.toFixed(3)),
         partPartenaires: Number(netPartnerShare.toFixed(3)),
@@ -184,18 +214,34 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   },
 
   setupRealtimeSubscription: () => {
-    get().fetchDashboardMetrics();
+    void get().fetchDashboardMetrics();
     const channel = supabase
       .channel('admin_audit_radar')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () =>
-        get().fetchDashboardMetrics()
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'orders' },
+        () => {
+          void get().fetchDashboardMetrics();
+        }
       )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'financial_ledger' }, () =>
-        get().fetchDashboardMetrics()
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'financial_ledger_entries' },
+        () => {
+          void get().fetchDashboardMetrics();
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'drivers' },
+        () => {
+          void get().fetchDashboardMetrics();
+        }
       )
       .subscribe();
+
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   },
 
@@ -214,7 +260,8 @@ export const useAdminStore = create<AdminState>((set, get) => ({
         .from('drivers')
         .select('id')
         .eq('status', 'available')
-        .limit(pendingOrders.length).returns<Array<{ id: string }>>();
+        .limit(pendingOrders.length)
+        .returns<Array<{ id: string }>>();
 
       if (!availableDrivers || availableDrivers.length === 0) return;
 
@@ -242,11 +289,20 @@ export const useAdminStore = create<AdminState>((set, get) => ({
   toggleAutoDispatch: () => {
     const currentState = get().isAutoDispatchActive;
     if (!currentState) {
-      dispatchInterval = setInterval(() => get().runDispatchCycle(), 10000);
+      if (dispatchInterval) {
+        clearInterval(dispatchInterval);
+        dispatchInterval = null;
+      }
+      dispatchInterval = setInterval(() => {
+        void get().runDispatchCycle();
+      }, 10000);
       set({ isAutoDispatchActive: true });
       console.log('Moteur de dispatch AUTOMATIQUE activé.');
     } else {
-      if (dispatchInterval) clearInterval(dispatchInterval);
+      if (dispatchInterval) {
+        clearInterval(dispatchInterval);
+        dispatchInterval = null;
+      }
       set({ isAutoDispatchActive: false });
       console.log('Moteur de dispatch AUTOMATIQUE désactivé.');
     }

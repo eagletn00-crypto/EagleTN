@@ -141,7 +141,7 @@ export default function KitchenOrderCard({ order, onUpdateStatus }: KitchenOrder
             <motion.button 
               whileTap={{ scale: 0.95 }}
               onClick={() => onUpdateStatus(order.id, 'on_way')} 
-              className="w-full py-4 rounded-2xl bg-stone-900 text-white font-black text-xs uppercase tracking-widest shadow-lg shadow-stone-900/20 transition-colors hover:bg-black"
+              className="w-full py-4 rounded-2xl bg-stone-900  font-black text-xs uppercase tracking-widest shadow-lg shadow-stone-900/20 transition-colors hover:bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink"
             >
               Marquer Prêt (Livreur)
             </motion.button>

@@ -37,7 +37,7 @@ export const BentoGridCategories: React.FC<BentoGridCategoriesProps> = memo(({ s
             <motion.button
               whileTap={{ scale: 0.94 }}
               key={cat.id}
-              onClick={() => handleSelect(isActive ? null : cat.name)}
+              onClick={() => handleSelect(isActive ? null : String(cat.name ?? ''))}
               // هندسة الحواف والظلال (Micro-Shadows & Borders)
               className={`group relative w-[140px] h-[160px] shrink-0 rounded-[24px] overflow-hidden snap-start text-left bg-gray-50 outline-none cursor-pointer transition-all duration-400
                 ${isActive 
@@ -46,8 +46,8 @@ export const BentoGridCategories: React.FC<BentoGridCategoriesProps> = memo(({ s
                 }`}
             >
               <SmartImage 
-                src={cat.coverImageUrl || ''} 
-                alt={cat.name} 
+                src={String(cat.coverImageUrl ?? '')} 
+                alt={String(cat.name ?? '')} 
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-105" 
               />
               
@@ -56,11 +56,11 @@ export const BentoGridCategories: React.FC<BentoGridCategoriesProps> = memo(({ s
               
               <div className="absolute bottom-3 left-3 right-3 z-10 flex flex-col gap-0.5">
                 <h3 className="text-white text-[15px] font-black tracking-tight leading-snug drop-shadow-md">
-                  {cat.localLabel || cat.name}
+                  {String(cat.localLabel ?? cat.name ?? '')}
                 </h3>
                 {cat.merchantCount !== undefined && (
                   <p className="text-white/80 text-[11px] font-bold truncate leading-tight drop-shadow-sm flex items-center gap-1">
-                    <span>{cat.merchantCount} enseignes</span>
+                    <span>{String(cat.merchantCount ?? '')} enseignes</span>
                     <span className="w-1 h-1 bg-white/50 rounded-full" />
                     <span>متجر</span>
                   </p>

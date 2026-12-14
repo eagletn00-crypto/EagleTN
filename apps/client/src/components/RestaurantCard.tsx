@@ -26,7 +26,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = memo(({ restaurant,
   const rating = Number(restaurant.rating || 0).toFixed(1);
 
   const rawNameFr = restaurant.name_fr || restaurant.name || '';
-  const pNames = splitBilingual(rawNameFr);
+  const pNames = splitBilingual(String(rawNameFr ?? ''));
   const parsedNameFr = pNames.primary;
   let parsedNameAr = restaurant.name_ar || pNames.secondary || '';
 
@@ -41,7 +41,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = memo(({ restaurant,
       {/* 16:9 CINEMATIC COVER WITH GLASSMORPHISM */}
       <div className="relative w-full aspect-[16/9] bg-gray-50 overflow-hidden">
         <SmartImage
-          src={coverImg || ''}
+          src={String(coverImg ?? '')}
           alt={parsedNameFr}
           className={`w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 ease-[cubic-bezier(0.16,1,0.3,1)] ${!isOpen ? 'grayscale-[50%] opacity-90' : ''}`}
         />
@@ -86,7 +86,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = memo(({ restaurant,
           </h3>
           {parsedNameAr && (
             <h4 dir="auto" className="text-[14px] font-bold text-gray-400 leading-tight mt-1 truncate w-full text-left">
-              {parsedNameAr}
+              {String(parsedNameAr ?? '')}
             </h4>
           )}
         </div>
@@ -95,7 +95,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = memo(({ restaurant,
         <div className="flex items-center gap-3 mt-3 pt-3 border-t border-gray-100 w-full overflow-hidden">
           <div className="flex items-center gap-1.5 shrink-0">
             <Clock className="w-4 h-4 text-gray-400" strokeWidth={2.5} />
-            <span className="text-[12px] font-bold text-[#1C1917] mt-0.5">{eta}</span>
+            <span className="text-[12px] font-bold text-[#1C1917] mt-0.5">{String(eta ?? '')}</span>
           </div>
           
           <div className="w-1 h-1 rounded-full bg-gray-300 shrink-0" />

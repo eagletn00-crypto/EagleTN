@@ -196,7 +196,7 @@ const RestaurantMenu = () => {
               </div>
 
               <div className="relative w-[110px] h-[110px] shrink-0 pointer-events-none rounded-[20px] overflow-hidden bg-gray-50">
-                <SmartImage src={item.image_url || ''} alt={item.name_fr} className="w-full h-full object-cover" />
+                <SmartImage src={String(item.image_url ?? "")} alt={String(item.name_fr ?? item.name ?? "")} className="w-full h-full object-cover" />
                 <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-[#C1121F] rounded-tl-[16px] flex items-center justify-center shadow-md">
                   <Plus className="w-5 h-5 text-white" strokeWidth={2.5} />
                 </div>

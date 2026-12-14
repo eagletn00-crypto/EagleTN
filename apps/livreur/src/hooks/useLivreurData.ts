@@ -314,45 +314,65 @@ export function useLivreurData() {
         }
       : null;
 
-    const { data: walletRow, error: walletError } = await supabase
-      .from('wallets')
-      .select('*')
-      .eq('profile_id', authUserId)
-      .limit(1)
-      .maybeSingle();
+      const driverRecordMap = (driverRow || {}) as Record<string, unknown>;
 
-    if (walletError) {
-      throw new Error(
-        extractRpcErrorMessage(walletError, 'Impossible de charger le portefeuille livreur.'),
-      );
-    }
+      let walletRecord: Record<string, unknown> | null = null;
+      const { data: walletRow, error: walletError } = await supabase
+        .from('wallets')
+        .select('*')
+        .eq('profile_id', authUserId)
+        .limit(1)
+        .maybeSingle();
 
-    const walletRecord = walletRow as Record<string, unknown> | null;
-    const rawThreshold =
-      walletRecord?.max_cash_threshold !== undefined && walletRecord?.max_cash_threshold !== null
-        ? Number(walletRecord.max_cash_threshold)
-        : mappedDriver?.cash_limit ?? DEFAULT_MAX_CASH_THRESHOLD;
+      if (walletError) {
+        console.warn(
+          '[EAGLE TN] Fallback portefeuille indisponible, utilisation de drivers:',
+          extractRpcErrorMessage(walletError, 'Impossible de charger le portefeuille livreur.'),
+        );
+      } else {
+        walletRecord = (walletRow as Record<string, unknown> | null) ?? null;
+      }
 
-    const effectiveThreshold =
-      Number.isFinite(rawThreshold) && rawThreshold > 0
-        ? rawThreshold
-        : DEFAULT_MAX_CASH_THRESHOLD;
+      const rawThreshold =
+        mappedDriver?.cash_limit !== undefined && mappedDriver?.cash_limit !== null
+          ? Number(mappedDriver.cash_limit)
+          : driverRecordMap.max_cash_threshold !== undefined && driverRecordMap.max_cash_threshold !== null
+            ? Number(driverRecordMap.max_cash_threshold)
+            : walletRecord?.max_cash_threshold !== undefined && walletRecord?.max_cash_threshold !== null
+              ? Number(walletRecord.max_cash_threshold)
+              : DEFAULT_MAX_CASH_THRESHOLD;
 
-    const rawCashBalance =
-      walletRecord?.current_cash_balance !== undefined &&
-      walletRecord?.current_cash_balance !== null
-        ? Number(walletRecord.current_cash_balance)
-        : mappedDriver?.caisse_terrain_current ?? 0;
+      const effectiveThreshold =
+        Number.isFinite(rawThreshold) && rawThreshold > 0
+          ? rawThreshold
+          : DEFAULT_MAX_CASH_THRESHOLD;
 
-    const cashBalance = Number.isFinite(rawCashBalance) ? rawCashBalance : 0;
+      const rawCashBalance =
+        mappedDriver?.caisse_terrain_current !== undefined && mappedDriver?.caisse_terrain_current !== null
+          ? Number(mappedDriver.caisse_terrain_current)
+          : driverRecordMap.current_cash_balance !== undefined && driverRecordMap.current_cash_balance !== null
+            ? Number(driverRecordMap.current_cash_balance)
+            : walletRecord?.current_cash_balance !== undefined && walletRecord?.current_cash_balance !== null
+              ? Number(walletRecord.current_cash_balance)
+              : 0;
+      const cashBalance = Number.isFinite(rawCashBalance) ? rawCashBalance : 0;
 
-    const rawTotalEarnings =
-      walletRecord?.total_earnings !== undefined && walletRecord?.total_earnings !== null
-        ? Number(walletRecord.total_earnings)
-        : 0;
+      const rawTotalEarnings =
+        driverRecordMap.total_earnings !== undefined && driverRecordMap.total_earnings !== null
+          ? Number(driverRecordMap.total_earnings)
+          : walletRecord?.total_earnings !== undefined && walletRecord?.total_earnings !== null
+            ? Number(walletRecord.total_earnings)
+            : 0;
+      const totalEarnings = Number.isFinite(rawTotalEarnings) ? rawTotalEarnings : 0;
 
-    const totalEarnings = Number.isFinite(rawTotalEarnings) ? rawTotalEarnings : 0;
-    const isFrozen = Boolean(walletRecord?.is_frozen) || cashBalance >= effectiveThreshold;
+      const driverFrozenFlag =
+        driverRecordMap.is_frozen !== undefined && driverRecordMap.is_frozen !== null
+          ? Boolean(driverRecordMap.is_frozen)
+          : mappedDriver?.is_active === false
+            ? true
+            : Boolean(walletRecord?.is_frozen);
+
+      const isFrozen = driverFrozenFlag || cashBalance >= effectiveThreshold;
 
     if (!isMountedRef.current) return { mappedDriver };
 

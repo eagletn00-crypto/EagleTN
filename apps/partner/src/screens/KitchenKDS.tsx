@@ -37,6 +37,8 @@ import {
 import type { Order, Json } from '@eagle/types';
 import { supabase } from '../lib/supabase';
 
+const toRpcObj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
 export interface KitchenKDSProps {
   partnerId: string;
 }
@@ -56,9 +58,18 @@ interface ParsedOrderLineItem {
   notes?: string;
 }
 
-interface OrderUI extends Order {
-  order_items?: ParsedOrderLineItem[];
+interface OrderUI {
+  id: string;
+  status: string;
+  created_at?: string | null;
+  total_amount?: number | null;
+  grand_total?: number | null;
+  payment_status?: string | null;
+  customer_name?: string | null;
+  client_name?: string | null;
+  order_items?: ParsedOrderLineItem[] | Json;
   parsedItems: ParsedOrderLineItem[];
+  [key: string]: unknown;
 }
 
 interface WindowWithAudioContext {
@@ -329,15 +340,16 @@ export const KitchenKDS: React.FC<KitchenKDSProps> = ({ partnerId }) => {
         );
       }
 
-      if (!data || !data.success) {
+      const rpcPayload = toRpcObj(data);
+      if (!data || !rpcPayload.success) {
         throw new Error(
           `La transition vers le statut "${newStatus}" n'a pas ete validee.`
         );
       }
 
       const confirmedStatus =
-        typeof data.new_status === 'string' && data.new_status.length > 0
-          ? data.new_status
+        typeof rpcPayload.new_status === 'string' && rpcPayload.new_status.length > 0
+          ? rpcPayload.new_status
           : newStatus;
 
       if (confirmedStatus === 'ready_for_pickup') {
@@ -593,7 +605,7 @@ export const KitchenKDS: React.FC<KitchenKDSProps> = ({ partnerId }) => {
                           Commande #{order.id.slice(-6).toUpperCase()}
                         </p>
                         <p className="text-xs font-semibold text-[#57534E]">
-                          {clientLabel} · {formatElapsed(order.created_at)}
+                          {clientLabel} · {formatElapsed(String(order.created_at ?? ''))}
                         </p>
                       </div>
                       <span className="text-[11px] font-black uppercase px-2.5 py-1 rounded-full bg-[#FFFFFF] border border-[#E6E0D6] text-[#9A742D]">
@@ -672,7 +684,7 @@ export const KitchenKDS: React.FC<KitchenKDSProps> = ({ partnerId }) => {
                           Commande #{order.id.slice(-6).toUpperCase()}
                         </p>
                         <p className="text-xs font-semibold text-[#57534E]">
-                          {clientLabel} · {formatElapsed(order.created_at)} · Cible{' '}
+                          {clientLabel} · {formatElapsed(String(order.created_at ?? ''))} · Cible{' '}
                           {getPrepMinutes(order.id)} min
                         </p>
                       </div>

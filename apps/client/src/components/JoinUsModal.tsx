@@ -110,13 +110,13 @@ export const JoinUsModal: React.FC<JoinUsModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 font-['Plus_Jakarta_Sans'] transition-opacity">
+    <div className="fixed inset-0 bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink/40 backdrop-blur-md z-[9999] flex items-end sm:items-center justify-center p-0 sm:p-4 font-['Plus_Jakarta_Sans'] transition-opacity">
       <div className="bg-white w-full max-w-lg rounded-t-[32px] sm:rounded-[32px] overflow-hidden shadow-2xl border border-slate-100 flex flex-col max-h-[90vh]">
 
         {/* Modal Header */}
         <div className="p-5 border-b border-slate-100 bg-white flex items-center justify-between shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-slate-900 text-white font-black text-xs flex items-center justify-center tracking-tighter shadow-md shadow-slate-900/10">
+            <div className="w-10 h-10 rounded-2xl bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink  font-black text-xs flex items-center justify-center tracking-tighter shadow-md shadow-slate-900/10">
               EAGLE
             </div>
             <div>
@@ -329,7 +329,7 @@ export const JoinUsModal: React.FC<JoinUsModalProps> = ({
               <button
                 type="submit"
                 disabled={isSubmitting || !!phoneError}
-                className="w-full bg-slate-900 hover:bg-black active:scale-[0.99] disabled:opacity-50 text-white font-extrabold text-xs py-4 rounded-xl shadow-xl shadow-slate-900/10 transition-all flex items-center justify-center gap-2"
+                className="w-full bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink hover:bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink active:scale-[0.99] disabled:opacity-50  font-extrabold text-xs py-4 rounded-xl shadow-xl shadow-slate-900/10 transition-all flex items-center justify-center gap-2"
               >
                 {isSubmitting ? (
                   <span className="flex items-center gap-2">

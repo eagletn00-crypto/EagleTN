@@ -10,258 +10,268 @@ export type OrderStatus =
   | 'pending'
   | 'accepted'
   | 'in_preparation'
+  | 'ready'
   | 'ready_for_pickup'
   | 'on_the_way'
   | 'delivered'
   | 'cancelled';
 
-export type Database = {
+export interface Restaurant {
+  id: string;
+  name?: string | null;
+  partner_name?: string | null;
+  address?: string | null;
+  phone?: string | null;
+  is_open?: boolean | null;
+  is_active?: boolean | null;
+  rating?: number | null;
+  delivery_fee?: number | null;
+  commission_rate?: number | null;
+  trial_ends_at?: string | null;
+  [key: string]: Json | undefined;
+}
+
+export interface MenuItem {
+  id: string;
+  partner_id?: string | null;
+  restaurant_id?: string | null;
+  name?: string | null;
+  name_fr?: string | null;
+  name_ar?: string | null;
+  description?: string | null;
+  price?: number | null;
+  unit_price?: number | null;
+  category?: string | null;
+  category_id?: string | null;
+  image_url?: string | null;
+  is_available?: boolean | null;
+  [key: string]: Json | undefined;
+}
+
+export interface Category {
+  id: string;
+  name?: string | null;
+  name_fr?: string | null;
+  name_ar?: string | null;
+  slug?: string | null;
+  [key: string]: Json | undefined;
+}
+
+export interface InvoiceLineItem {
+  id?: string;
+  name: string;
+  quantity: number;
+  unit_price_ht?: number;
+  unit_price?: number;
+  total_ht?: number;
+  total?: number;
+  [key: string]: Json | undefined;
+}
+
+export interface InvoiceData {
+  invoice_number?: string;
+  order_id: string;
+  issued_at?: string;
+  partner_name?: string | null;
+  matricule_fiscal?: string | null;
+  subtotal_ht: number;
+  tva_rate?: number;
+  tva_amount: number;
+  timbre_fiscal: number;
+  delivery_fee?: number;
+  grand_total: number;
+  currency?: 'TND' | 'DT';
+  items?: InvoiceLineItem[];
+  [key: string]: Json | undefined;
+}
+
+export interface Order {
+  id: string;
+  order_number?: string | null;
+  short_code?: string | null;
+  status: OrderStatus | string;
+  client_id?: string | null;
+  customer_name?: string | null;
+  client_name?: string | null;
+  client_phone?: string | null;
+  customer_phone?: string | null;
+  partner_id?: string | null;
+  partner_name?: string | null;
+  driver_id?: string | null;
+  courier_id?: string | null;
+  delivery_address?: string | null;
+  address_spec?: string | null;
+  delivery_lat?: number | null;
+  delivery_lng?: number | null;
+  subtotal?: number | null;
+  subtotal_ht?: number | null;
+  delivery_fee?: number | null;
+  timbre_fiscal?: number | null;
+  total_amount?: number | null;
+  grand_total?: number | null;
+  payment_method?: string | null;
+  payment_status?: string | null;
+  verification_code?: string | number | null;
+  pin_code?: string | number | null;
+  items?: Json | null;
+  notes?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  status_updated_at?: string | null;
+  [key: string]: Json | undefined;
+}
+
+export interface UpdateOrderStatusSafeArgs {
+  p_order_id: string;
+  p_new_status: OrderStatus | string;
+  p_driver_id?: string | null;
+  p_pin_code?: string | null;
+}
+
+export interface UpdateOrderStatusSafeResult {
+  success: boolean;
+  order_id: string;
+  previous_status: string;
+  new_status: string;
+  driver_id?: string | null;
+  trial_active?: boolean;
+  commission_ht?: number;
+  commission_tva_19?: number;
+  commission_ttc?: number;
+  partner_net?: number;
+  financial_settlement?: boolean;
+}
+
+export interface AdminSettleDriverCashArgs {
+  p_driver_id: string;
+  p_amount_tnd: number;
+  p_note?: string | null;
+}
+
+export interface AdminSettleDriverCashResult {
+  success?: boolean;
+  driver_id?: string;
+  settled_amount?: number;
+  remaining_cash_balance?: number;
+  message?: string;
+  error?: string;
+}
+
+export interface FinancialLedgerEntryRow {
+  id: string;
+  order_id: string | null;
+  driver_id: string | null;
+  partner_id: string | null;
+  entry_type: string;
+  amount_tnd: number | string;
+  direction: string;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  [key: string]: Json | undefined;
+}
+
+export interface DriverSettlementRow {
+  id: string;
+  driver_id: string;
+  amount_tnd: number | string;
+  settled_by: string;
+  reference_note: string | null;
+  created_at: string;
+  [key: string]: Json | undefined;
+}
+
+interface GenericTableDef {
+  Row: Record<string, Json | undefined>;
+  Insert: Record<string, Json | undefined>;
+  Update: Record<string, Json | undefined>;
+  Relationships: [];
+}
+
+export interface Database {
   public: {
     Tables: {
-      orders: {
+      profiles: {
         Row: {
           id: string;
-          client_id?: string | null;
-          partner_id: string;
-          driver_id?: string | null;
-          status: string;
-          items?: Json;
-          created_at?: string;
-          updated_at?: string;
-          status_updated_at?: string | null;
-          order_code?: string | null;
-          short_code?: string | null;
-          restaurant_name?: string | null;
-          restaurant_phone?: string | null;
-          customer_name?: string | null;
-          client_name?: string | null;
-          customer_phone?: string | null;
-          client_phone?: string | null;
-          customer_address?: string | null;
-          delivery_address?: string | null;
-          delivery_fee?: number | null;
-          order_value?: number | null;
-          subtotal_ht?: number | null;
-          tva_amount?: number | null;
-          timbre_fiscal?: number | null;
-          total_amount?: number | null;
-          grand_total?: number | null;
-          platform_fee?: number | null;
-          driver_earning?: number | null;
-          partner_payout?: number | null;
-          lat?: number | null;
-          lng?: number | null;
-          delivery_lat?: number | null;
-          delivery_lng?: number | null;
-          driver_lat?: number | null;
-          driver_lng?: number | null;
-          pickup_lat?: number | null;
-          pickup_lng?: number | null;
-          pin_code?: string | null;
-          verification_code?: string | null;
-          payment_status?: string | null;
+          full_name?: string | null;
+          phone?: string | null;
+          role?: string | null;
+          [key: string]: Json | undefined;
         };
         Insert: {
-          id?: string;
-          client_id?: string | null;
-          partner_id: string;
-          driver_id?: string | null;
-          status?: string;
-          items?: Json;
-          created_at?: string;
-          updated_at?: string;
-          status_updated_at?: string | null;
-          order_code?: string | null;
-          short_code?: string | null;
-          restaurant_name?: string | null;
-          restaurant_phone?: string | null;
-          customer_name?: string | null;
-          client_name?: string | null;
-          customer_phone?: string | null;
-          client_phone?: string | null;
-          customer_address?: string | null;
-          delivery_address?: string | null;
-          delivery_fee?: number | null;
-          order_value?: number | null;
-          subtotal_ht?: number | null;
-          tva_amount?: number | null;
-          timbre_fiscal?: number | null;
-          total_amount?: number | null;
-          grand_total?: number | null;
-          platform_fee?: number | null;
-          driver_earning?: number | null;
-          partner_payout?: number | null;
-          lat?: number | null;
-          lng?: number | null;
-          delivery_lat?: number | null;
-          delivery_lng?: number | null;
-          driver_lat?: number | null;
-          driver_lng?: number | null;
-          pickup_lat?: number | null;
-          pickup_lng?: number | null;
-          pin_code?: string | null;
-          verification_code?: string | null;
-          payment_status?: string | null;
+          id: string;
+          full_name?: string | null;
+          phone?: string | null;
+          role?: string | null;
+          [key: string]: Json | undefined;
         };
         Update: {
           id?: string;
-          client_id?: string | null;
-          partner_id?: string;
-          driver_id?: string | null;
-          status?: string;
-          items?: Json;
-          created_at?: string;
-          updated_at?: string;
-          status_updated_at?: string | null;
-          order_code?: string | null;
-          short_code?: string | null;
-          restaurant_name?: string | null;
-          restaurant_phone?: string | null;
-          customer_name?: string | null;
-          client_name?: string | null;
-          customer_phone?: string | null;
-          client_phone?: string | null;
-          customer_address?: string | null;
-          delivery_address?: string | null;
-          delivery_fee?: number | null;
-          order_value?: number | null;
-          subtotal_ht?: number | null;
-          tva_amount?: number | null;
-          timbre_fiscal?: number | null;
-          total_amount?: number | null;
-          grand_total?: number | null;
-          platform_fee?: number | null;
-          driver_earning?: number | null;
-          partner_payout?: number | null;
-          lat?: number | null;
-          lng?: number | null;
-          delivery_lat?: number | null;
-          delivery_lng?: number | null;
-          driver_lat?: number | null;
-          driver_lng?: number | null;
-          pickup_lat?: number | null;
-          pickup_lng?: number | null;
-          pin_code?: string | null;
-          verification_code?: string | null;
-          payment_status?: string | null;
+          full_name?: string | null;
+          phone?: string | null;
+          role?: string | null;
+          [key: string]: Json | undefined;
         };
         Relationships: [];
       };
-      order_items: {
-        Row: any;
-        Insert: any;
-        Update: any;
+      drivers: {
+        Row: {
+          id: string;
+          user_id?: string | null;
+          full_name?: string | null;
+          phone?: string | null;
+          status?: string | null;
+          current_cash_balance?: number | string | null;
+          caisse_terrain_current?: number | string | null;
+          total_commissions_owed?: number | string | null;
+          max_cash_threshold?: number | string | null;
+          is_frozen?: boolean | null;
+          is_online?: boolean | null;
+          is_active?: boolean | null;
+          updated_at?: string | null;
+          [key: string]: Json | undefined;
+        };
+        Insert: Record<string, Json | undefined>;
+        Update: Record<string, Json | undefined>;
         Relationships: [];
       };
-      profiles: {
-        Row: any;
-        Insert: any;
-        Update: any;
+      orders: {
+        Row: Record<string, Json | undefined>;
+        Insert: Record<string, Json | undefined>;
+        Update: Record<string, Json | undefined>;
         Relationships: [];
       };
+      financial_ledger_entries: {
+        Row: Record<string, Json | undefined>;
+        Insert: Record<string, Json | undefined>;
+        Update: Record<string, Json | undefined>;
+        Relationships: [];
+      };
+      driver_settlements: {
+        Row: Record<string, Json | undefined>;
+        Insert: Record<string, Json | undefined>;
+        Update: Record<string, Json | undefined>;
+        Relationships: [];
+      };
+      [key: string]: GenericTableDef;
     };
     Views: Record<string, never>;
     Functions: {
       update_order_status_safe: {
-        Args: {
-          p_order_id: string;
-          p_new_status: string;
-          p_driver_id?: string | null;
-        };
-        Returns: {
-          success: boolean;
-          order_id: string;
-          previous_status: string;
-          new_status: string;
-          driver_id: string | null;
-        };
+        Args: Record<string, unknown>;
+        Returns: UpdateOrderStatusSafeResult | Record<string, unknown> | Json;
       };
-      admin_settle_driver_cash_v2: {
-        Args: {
-          p_driver_profile_id: string;
-          p_settled_amount: number | null;
-        };
-        Returns: Json;
+      admin_settle_driver_cash: {
+        Args: Record<string, unknown>;
+        Returns: AdminSettleDriverCashResult | Record<string, unknown> | Json;
+      };
+      [key: string]: {
+        Args: Record<string, unknown>;
+        Returns: unknown;
       };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
-};
-
-export interface MenuItem {
-  id: string;
-  partner_id: string;
-  name_fr: string;
-  name_ar?: string;
-  description?: string;
-  price: number;
-  image_url?: string;
-  is_popular?: boolean;
-  is_spicy?: boolean;
-  category?: string;
 }
-
-export interface Restaurant {
-  id: string;
-  slug?: string;
-  name: string;
-  name_fr?: string;
-  name_ar?: string;
-  category: string;
-  cover_image_url?: string;
-  cover_url?: string;
-  image_url?: string;
-  rating?: number;
-  delivery_time?: string;
-  is_open?: boolean;
-  delivery_fee?: number;
-  is_featured?: boolean;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  localLabel?: string;
-  coverImageUrl?: string;
-  merchantCount?: number;
-}
-
-export interface InvoiceLineItem {
-  id: string;
-  designation: string;
-  quantity: number;
-  unitPriceHT: number;
-  tvaRate?: number;
-  totalHT: number;
-}
-
-export interface InvoiceData {
-  invoiceNumber: string;
-  orderReference: string;
-  issuedDate: string;
-  dueDate?: string;
-  paymentStatus: string;
-  paymentMethod: string;
-  deliveryMode: string;
-  issuer: any;
-  client: any;
-  items: InvoiceLineItem[];
-  subtotalHT: number;
-  tvaAmount: number;
-  deliveryFeeTTC: number;
-  driverCommissionShare?: number;
-  grandTotalTTC: number;
-}
-
-export interface CartItemPayload {
-  id?: string;
-  partner_id: string;
-  name: string;
-  price: number;
-  quantity: number;
-  image_url?: string;
-}
-
-export type Order = Database['public']['Tables']['orders']['Row'];
-export type OrderInsert = Database['public']['Tables']['orders']['Insert'];

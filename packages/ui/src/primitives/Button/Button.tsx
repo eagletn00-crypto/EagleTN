@@ -8,8 +8,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-white/20 backdrop-blur-md border border-white/30 text-slate-800 shadow-sm hover:bg-white/30",
-        primary: "bg-black text-white hover:bg-black/90 shadow-md",
-        ghost: "hover:bg-black/5 text-slate-700",
+        primary: "bg-eagle-crimson text-white hover:bg-eagle-crimson-vibrant shadow-eagle-glow",
+        ghost: "hover:bg-stone-800/30 backdrop-blur-xs text-slate-700",
       },
       size: {
         default: "h-12 px-6 py-2",

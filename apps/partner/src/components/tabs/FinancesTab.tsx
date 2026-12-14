@@ -66,8 +66,8 @@ export const FinancesTab: React.FC<FinancesTabProps> = ({ partnerId }) => {
       }
 
       let query = supabase
-        .from('financial_ledger')
-        .select('id, order_id, amount, type, description, created_at')
+        .from('financial_ledger_entries')
+        .select('id, order_id, amount_tnd, entry_type, direction, notes, created_at')
         .order('created_at', { ascending: false })
         .limit(100);
 
@@ -81,6 +81,13 @@ export const FinancesTab: React.FC<FinancesTabProps> = ({ partnerId }) => {
         setEntries([]);
         return;
       }
+
+      const mappedData = (Array.isArray(data) ? data : []).map((row) => ({
+        ...row,
+        amount: row.amount_tnd ?? row.amount ?? 0,
+        type: row.entry_type ?? row.type ?? '',
+        description: row.notes ?? row.description ?? '',
+      }));
 
       const normalizedRows: LedgerEntryRow[] = Array.isArray(data)
         ? data.map((row) => ({

@@ -44,7 +44,7 @@ export const SupportModal: React.FC<SupportModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div className="fixed inset-0 bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink/40 backdrop-blur-md z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="bg-white w-full max-w-md rounded-t-[32px] sm:rounded-[32px] overflow-hidden shadow-2xl border border-slate-100 animate-in slide-in-from-bottom duration-200">
         
         {/* Header - Premium Ultra-Clean White */}

@@ -1,3 +1,4 @@
+@import "../../../packages/ui/src/theme/eagle-trend.css";
 @import "tailwindcss";
 
 body {

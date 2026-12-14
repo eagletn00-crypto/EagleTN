@@ -42,10 +42,10 @@ const MenuItemModal: React.FC<MenuItemModalProps> = ({ isOpen, onClose, item }) 
     // 🛒 ضخ البيانات بقوة في السلة
     addItem({
         item_id: item.id,
-        merchantId: item.partner_id,
+        merchantId: String(item.partner_id ?? ''),
         options: [],
-        name: item.name_fr,
-        price: item.price,
+        name: String(item.name_fr ?? item.name ?? ''),
+        price: Number(item.price ?? item.unit_price ?? 0),
         quantity,
         image_url: item.image_url,
         ...(instructions.trim() ? { notes: instructions.trim() } : {}),
@@ -54,13 +54,13 @@ const MenuItemModal: React.FC<MenuItemModalProps> = ({ isOpen, onClose, item }) 
     onClose();
   };
 
-  const totalPrice = (item.price * quantity).toFixed(3);
+  const totalPrice = (Number(item.price ?? item.unit_price ?? 0) * quantity).toFixed(3);
   const isGrilled = item.name_fr?.toLowerCase().includes('grill') || item.name_ar?.includes('مشوي');
 
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-[9999] flex justify-center items-end bg-[#1C1917]/70 backdrop-blur-md">
+        <div className="fixed inset-0 z-[9999] flex justify-center items-end bg-eagle-crimson text-white shadow-eagle-glow/70 backdrop-blur-md">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -80,7 +80,7 @@ const MenuItemModal: React.FC<MenuItemModalProps> = ({ isOpen, onClose, item }) 
             <div className="relative h-[260px] shrink-0 bg-gray-100">
               <SmartImage 
                 src={item.image_url || ''} 
-                alt={item.name_fr} 
+                alt={String(item.name_fr ?? item.name ?? '')} 
                 className="w-full h-full object-cover" 
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[#FAF8F5] via-transparent to-black/40 pointer-events-none" />
@@ -180,7 +180,7 @@ const MenuItemModal: React.FC<MenuItemModalProps> = ({ isOpen, onClose, item }) 
 
               <button
                 onClick={handleAddToCart}
-                className="flex-1 h-[54px] bg-[#1C1917] hover:bg-black text-white rounded-full flex items-center justify-between px-5 active:scale-[0.98] transition-all shadow-[0_4px_16px_rgba(0,0,0,0.2)] outline-none border border-white/10"
+                className="flex-1 h-[54px] bg-eagle-crimson text-white shadow-eagle-glow hover:bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink  rounded-full flex items-center justify-between px-5 active:scale-[0.98] transition-all shadow-[0_4px_16px_rgba(0,0,0,0.2)] outline-none border border-white/10"
               >
                 <div className="flex flex-col items-start">
                   <span className="font-black text-[14px] uppercase tracking-wider leading-none">Ajouter</span>

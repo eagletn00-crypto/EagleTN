@@ -12,7 +12,7 @@ export const ReportIssueModal: React.FC<Props> = ({ order, onSubmitIssue, onClos
   const [selectedReason, setSelectedReason] = useState<string>('');
 
   return (
-    <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-eagle-pearl border border-eagle-stone-border text-eagle-warm-ink/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-3xl p-6 max-w-sm w-full space-y-4 text-center shadow-2xl">
         <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto font-black text-xl">
           <AlertTriangle className="w-6 h-6" />
