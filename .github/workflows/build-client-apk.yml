@@ -1,0 +1,81 @@
+name: Build Client APK 🦅
+
+on:
+  push:
+    branches: [ "main", "master", "feature/client-header-trend1" ]
+  workflow_dispatch:
+
+jobs:
+  build-client-apk:
+    name: Forge Client Android APK
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+
+      - name: 📦 Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'pnpm'
+
+      - name: ☕ Setup Java 21 (Zulu)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '21'
+
+      - name: ⚙️ Install Dependencies
+        run: pnpm install
+
+      - name: 🏗️ Web Build (Vite) & Telemetry
+        working-directory: apps/client
+        run: |
+          echo "VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }}" > .env.production
+          echo "VITE_SUPABASE_ANON_KEY=${{ secrets.VITE_SUPABASE_ANON_KEY }}" >> .env.production
+          pnpm run build
+          if grep -q "supabase" dist/assets/*.js; then echo "✅ URL injected successfully"; else echo "❌ Injection failed"; exit 1; fi
+
+      - name: 🤖 Capacitor Android Sync
+        working-directory: apps/client
+        run: |
+          npx cap sync android
+
+      - name: 📍 Inject GPS Permissions
+        working-directory: apps/client
+        run: |
+          if ! grep -q "ACCESS_FINE_LOCATION" android/app/src/main/AndroidManifest.xml; then
+            sed -i 's/<uses-permission android:name="android\.permission\.INTERNET" \/>/<uses-permission android:name="android.permission.INTERNET" \/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" \/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" \/>/g' android/app/src/main/AndroidManifest.xml
+          fi
+
+      - name: 🔐 Decode Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          CLEAN_B64=$(printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]')
+          printf '%s' "$CLEAN_B64" | base64 --decode > apps/client/android/app/eagletn-client.keystore
+
+      - name: 🔥 Build & Sign Release APK
+        working-directory: apps/client/android
+        env:
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/apps/client/android/app/eagletn-client.keystore" \
+            -Pandroid.injected.signing.store.password="$STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$STORE_PASSWORD" \
+            --stacktrace
+
+      - name: 📦 Upload Client Release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EAGLE-Client-Release-APK
+          path: apps/client/android/app/build/outputs/apk/release/app-release.apk
