@@ -1,3 +1,4 @@
+import { playOrderAlertChime } from '../../../../packages/ui/src/utils/soundAlert';
 import { DriverMiniMap } from '../components/DriverMiniMap';
 import { formatCoordsToAddress } from '../lib/reverseGeocode';
 import { supabase } from '../lib/supabase';
@@ -105,6 +106,30 @@ export const LivreurDashboard: React.FC<LivreurDashboardProps> = ({ driverId }) 
   } = useLivreurData();
 
   
+  const seenAvailableOrderIdsRef = React.useRef<Set<string> | null>(null);
+
+  React.useEffect(() => {
+    const currentIds = new Set(
+      (availableOrders ?? [])
+        .map((item) => String((item as { id?: unknown }).id ?? ''))
+        .filter(Boolean)
+    );
+
+    if (seenAvailableOrderIdsRef.current === null) {
+      seenAvailableOrderIdsRef.current = currentIds;
+      return;
+    }
+
+    const hasNewOrder = Array.from(currentIds).some(
+      (id) => !seenAvailableOrderIdsRef.current!.has(id)
+    );
+    seenAvailableOrderIdsRef.current = currentIds;
+
+    if (hasNewOrder) {
+      playOrderAlertChime('new_order');
+    }
+  }, [availableOrders]);
+
   const [liveGps, setLiveGps] = React.useState<{ lat: number; lng: number } | null>(null);
 
   React.useEffect(() => {
