@@ -17,6 +17,11 @@ export type OrderStatus =
   | 'cancelled';
 
 export interface Restaurant {
+  status?: string | null;
+  opening_time?: string | null;
+  closing_time?: string | null;
+  tva_rate?: number | null;
+  matricule_fiscal?: string | null;
   id: string;
   name?: string | null;
   partner_name?: string | null;
@@ -274,4 +279,17 @@ export interface Database {
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
   };
+}
+
+export interface DriverLocationRow {
+  driver_id: string;
+  latitude: number;
+  longitude: number;
+  updated_at: string;
+}
+
+export interface AdminSettleDriverCashArgs {
+  p_driver_id: string;
+  p_amount_tnd: number;
+  p_notes?: string | null;
 }

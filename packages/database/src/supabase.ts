@@ -42,3 +42,4 @@ export const createEagleClient = (
 ): SupabaseClient<Database> => createEagleSupabaseClient(url, anonKey, options);
 
 export const supabase = createEagleClient(supabaseUrl, supabaseAnonKey);
+export * from './crashGuard';

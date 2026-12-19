@@ -1,3 +1,6 @@
+import { installCrashGuard } from '@eagle/database';
+import { supabase } from './lib/supabase';
+installCrashGuard(supabase, 'client');
 import 'leaflet/dist/leaflet.css';
 import React from 'react';
 import ReactDOM from 'react-dom/client';

@@ -331,7 +331,7 @@ export interface CreateCheckoutOrderResponse {
 export interface UpdateOrderStatusInput {
   p_order_id: string;
   p_new_status: OrderStatus;
-  p_note?: string | null;
+  p_notes?: string | null;
 }
 
 export interface UpdateOrderStatusResponse {

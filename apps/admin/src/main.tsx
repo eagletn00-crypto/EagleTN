@@ -1,3 +1,6 @@
+import { installCrashGuard } from '@eagle/database';
+import { supabase } from './lib/supabaseClient';
+installCrashGuard(supabase, 'admin');
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'

@@ -1,3 +1,6 @@
+import { installCrashGuard } from '@eagle/database';
+import { supabase } from './lib/supabase';
+installCrashGuard(supabase, 'livreur');
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';

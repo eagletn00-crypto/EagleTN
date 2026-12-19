@@ -234,7 +234,7 @@ export default function DriversModal({ onClose }: { onClose: () => void }) {
       const { data, error } = await supabase.rpc('admin_settle_driver_cash', {
         p_driver_id: wallet.driver_id,
         p_amount_tnd: amountToSettle,
-        p_note: `Versement caisse terrain (${wallet.full_name})`,
+        p_notes: `Versement caisse terrain (${wallet.full_name})`,
       });
 
       const rpcPayload =
