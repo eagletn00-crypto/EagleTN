@@ -250,7 +250,7 @@ export const Checkout: React.FC = () => {
     if (!partnerHours) return { isOpen: true, label: '' };
     const fallbackStatus = partnerHours.is_open === false ? 'closed' : 'open';
     return isPartnerOpenNow(
-      partnerHours.status ?? fallbackStatus,
+      partnerHours.is_open === false ? 'closed' : (partnerHours.status ?? fallbackStatus),
       partnerHours.opening_time,
       partnerHours.closing_time
     );
@@ -351,7 +351,7 @@ export const Checkout: React.FC = () => {
         const record = freshPartner as PartnerHoursRecord;
         setPartnerHours(record);
         const check = isPartnerOpenNow(
-          record.status ?? (record.is_open === false ? 'closed' : 'open'),
+          record.is_open === false ? 'closed' : (record.status ?? 'open'),
           record.opening_time,
           record.closing_time
         );
