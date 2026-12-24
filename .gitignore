@@ -37,3 +37,7 @@ pnpm-debug.log*
 # Android Signing Secrets
 *.keystore
 *.b64
+gate_complete.txt
+gate_dump.txt
+audit_output.txt
+forensic_report.txt
