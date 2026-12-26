@@ -25,9 +25,10 @@ const splitBilingual = (raw: string) => {
 export const RestaurantCard: React.FC<RestaurantCardProps> = memo(({ restaurant, onClick }) => {
   const coverImg = toSafeText(restaurant.cover_url) || toSafeText(restaurant.image_url);
   const { isOpen, label: storeHoursLabel } = isPartnerOpenNow(
-    restaurant.is_open === false ? 'closed' : (toSafeText(restaurant.status) || 'open'),
+    toSafeText(restaurant.status) || "open",
     toSafeText(restaurant.opening_time) || null,
-    toSafeText(restaurant.closing_time) || null
+    toSafeText(restaurant.closing_time) || null,
+    restaurant.is_open
   );
 
   const rawFee = Number(restaurant.delivery_fee ?? 0);

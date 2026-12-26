@@ -351,10 +351,11 @@ export const Checkout: React.FC = () => {
         const record = freshPartner as PartnerHoursRecord;
         setPartnerHours(record);
         const check = isPartnerOpenNow(
-          record.is_open === false ? 'closed' : (record.status ?? 'open'),
-          record.opening_time,
-          record.closing_time
-        );
+        record.status ?? "open",
+        record.opening_time,
+        record.closing_time,
+        record.is_open
+      );
         if (!check.isOpen) {
           throw new Error(
             `${check.label} — Ce restaurant est actuellement fermé, la commande a été annulée.`
