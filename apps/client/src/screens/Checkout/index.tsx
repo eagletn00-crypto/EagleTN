@@ -21,7 +21,7 @@ import {
   Check,
 } from 'lucide-react';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
-import { isPartnerOpenNow } from '@eagle/ui';
+import { calculateCodOrderPricing, isPartnerOpenNow } from '@eagle/ui';
 import { supabase } from '../../lib/supabase';
 import { useCartStore } from '../../store/useCartStore';
 import { capturePreciseGPS } from '../../lib/capturePreciseGPS';
@@ -248,12 +248,7 @@ export const Checkout: React.FC = () => {
 
   const liveHoursCheck = useMemo(() => {
     if (!partnerHours) return { isOpen: true, label: '' };
-    const fallbackStatus = partnerHours.is_open === false ? 'closed' : 'open';
-    return isPartnerOpenNow(
-      partnerHours.is_open === false ? 'closed' : (partnerHours.status ?? fallbackStatus),
-      partnerHours.opening_time,
-      partnerHours.closing_time
-    );
+    return isPartnerOpenNow(partnerHours.status, partnerHours.opening_time, partnerHours.closing_time, partnerHours.is_open);
   }, [partnerHours]);
 
   const handleQuickGPS = async () => {
@@ -300,8 +295,13 @@ export const Checkout: React.FC = () => {
     (sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 0),
     0
   );
-  const effectiveDeliveryFee = Number.isFinite(FALLBACK_DELIVERY_FEE) ? FALLBACK_DELIVERY_FEE : 0;
-  const grandTotal = Number((subtotalTTC + effectiveDeliveryFee + TIMBRE_FISCAL).toFixed(3));
+  const pricing = calculateCodOrderPricing({
+    subtotal: subtotalTTC,
+    deliveryFee: FALLBACK_DELIVERY_FEE,
+    timbreFiscal: TIMBRE_FISCAL,
+  });
+  const effectiveDeliveryFee = pricing.deliveryFee;
+  const grandTotal = pricing.grandTotal;
 
   const handleCheckout = async () => {
     if (isSubmitting) return;

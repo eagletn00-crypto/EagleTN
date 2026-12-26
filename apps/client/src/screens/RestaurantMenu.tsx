@@ -60,11 +60,7 @@ const RestaurantMenu = () => {
     if (!partner) {
       return { isOpen: false, label: 'Fermé actuellement' };
     }
-    const fallbackStatus = partner.is_open === false ? 'closed' : 'open';
-    const statusValue = toText(partner.status) || fallbackStatus;
-    const openingTime = toText(partner.opening_time) || null;
-    const closingTime = toText(partner.closing_time) || null;
-    return isPartnerOpenNow(statusValue, openingTime, closingTime);
+    return isPartnerOpenNow(partner.status, partner.opening_time, partner.closing_time, partner.is_open);
   }, [partner]);
 
   const handleOpenItem = async (item: MenuItem) => {
