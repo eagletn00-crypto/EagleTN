@@ -385,7 +385,7 @@ export const Checkout: React.FC = () => {
         p_delivery_lat: deliveryCoords?.lat ?? null,
         p_delivery_lng: deliveryCoords?.lng ?? null,
         p_subtotal_ht: Number(subtotalTTC.toFixed(3)),
-        p_timbre_fiscal: TIMBRE_FISCAL,
+        p_timbre_fiscal: pricing.timbreFiscal,
         p_delivery_fee: effectiveDeliveryFee,
         p_total_amount: grandTotal,
         p_items: orderItemsPayload,
