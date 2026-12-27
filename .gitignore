@@ -41,3 +41,4 @@ gate_complete.txt
 gate_dump.txt
 audit_output.txt
 forensic_report.txt
+vite.config.ts.timestamp-*.mjs
